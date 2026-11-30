@@ -16,7 +16,8 @@ volume. Le build n'a donc besoin d'aucun secret ni du réseau de l'hôte.
         image: carte-fh-next:local
         container_name: carte-fh-next
         restart: always
-        <<: *hardening
+        security_opt:
+            - no-new-privileges:true
         # Construite ici, jamais tirée d'un registre.
         pull_policy: never
         build:
@@ -41,12 +42,23 @@ Le conteneur tourne sous l'utilisateur `nextjs` (uid 1001) : le dossier du volum
 doit lui appartenir.
 
 ```bash
-mkdir -p docker/carte-fh/imports && sudo chown -R 1001:1001 docker/carte-fh
+mkdir -p docker/carte-fh/anfr docker/carte-fh/imports
+docker run --rm -v "$PWD/docker/carte-fh:/d" alpine:3 sh -c "chown -R 1001:1001 /d && chmod 777 /d/imports"
 ```
+
+`imports/` reste ouvert en écriture pour pouvoir y déposer les archives depuis le
+compte du serveur.
 
 ## 2. Proxy
 
-Dans nginx-proxy-manager, un « Proxy Host » `carte-fh.fr` (et `www.carte-fh.fr`)
+L'interface d'administration de nginx-proxy-manager (port 81) n'est pas publiée :
+y accéder par un tunnel SSH vers l'IP du conteneur sur `backend_network`.
+
+```bash
+ssh -L 8181:$(ssh rncmobile docker inspect nginx_proxy --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}'):81 rncmobile
+```
+
+Puis http://npm.localhost:8181. Y créer un « Proxy Host » `carte-fh.fr` (et `www.carte-fh.fr`)
 vers `http://carte-fh-next:3000`, avec un certificat Let's Encrypt. Le conteneur
 est sur `backend_network`, comme le proxy.
 
