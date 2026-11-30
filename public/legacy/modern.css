@@ -520,6 +520,9 @@ input[type="button"]:disabled {
 .nouveautes_infobulle {
 	font-family: var(--ui-font);
 	font-size: 12px;
+	/* Sans largeur propre, l'infobulle (positionnée en absolu) se rétrécit près du
+	   bord droit de la carte jusqu'à n'afficher qu'un mot par ligne. */
+	width: max-content;
 	max-width: 360px;
 	white-space: normal;
 }
