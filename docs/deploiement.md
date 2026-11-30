@@ -75,21 +75,36 @@ Les mêmes que ceux de rncmobile-next pour l'accès SSH :
 
 Le workflow (`.github/workflows/deploy.yml`) se déclenche à chaque push sur `master`.
 
-## 4. Importer un mois de données ANFR
+## 4. Données ANFR
 
-Télécharger les deux archives « export etalab » du jeu de données
-[Données sur les installations radioélectriques de plus de 5 watts](https://www.data.gouv.fr/fr/datasets/donnees-sur-les-installations-radioelectriques-de-plus-de-5-watts-1/)
-(`AAAAMMJJ-export-etalab-data.zip` et `AAAAMMJJ-export-etalab-ref.zip`), les déposer
-dans `docker/carte-fh/imports/`, puis :
+### Mise à jour automatique
+
+Un cron du compte `rncmobile` lance chaque jour :
 
 ```bash
-docker compose exec carte_fh_app node /opt/import/scripts/import-anfr.mjs \
-    /data/imports/20261031-export-etalab-data.zip /data/imports/20261031-export-etalab-ref.zip
+docker compose exec -T carte_fh_app node /opt/import/scripts/import-anfr.mjs --latest
 ```
 
-L'import prend une vingtaine de secondes et écrit `/data/anfr/202610.json.gz`. Le
-site le prend en compte sans redémarrage. Chaque mois importé reste consultable
-avec le sélecteur de date ; les archives zip peuvent ensuite être supprimées.
+Le script interroge l'API de data.gouv.fr, prend la paire d'archives la plus
+récente (`AAAAMMJJ-export-etalab-data.zip` et `-ref.zip`) et ne fait rien si cet
+export est déjà importé. Sinon il télécharge les deux archives dans un dossier
+temporaire de `/data`, écrit `/data/anfr/AAAAMM.json.gz`, puis supprime les
+archives. Le site prend le nouveau mois en compte sans redémarrage. L'ANFR publie
+un export par mois, en général dans la première semaine.
 
-Un mois déjà importé localement peut aussi être copié tel quel dans
-`docker/carte-fh/anfr/`.
+Ligne de crontab (`crontab -e`), journal dans `~/carte-fh-import.log` :
+
+```cron
+30 6 * * * cd /home/rncmobile && docker compose exec -T carte_fh_app node /opt/import/scripts/import-anfr.mjs --latest >> /home/rncmobile/carte-fh-import.log 2>&1
+```
+
+### À la main
+
+- Un mois publié précis (rattrapage de l'historique, disponible jusqu'en 2015) :
+  `… import-anfr.mjs --month 202609`. `--force` réimporte un mois déjà présent.
+- Des archives téléchargées soi-même, déposées dans `docker/carte-fh/imports/` :
+
+```bash
+docker compose exec -T carte_fh_app node /opt/import/scripts/import-anfr.mjs \
+    /data/imports/20261031-export-etalab-data.zip /data/imports/20261031-export-etalab-ref.zip
+```

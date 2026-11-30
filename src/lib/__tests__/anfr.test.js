@@ -40,3 +40,25 @@ test("bandes FH selon l'unité", () => {
     assert.equal(bandMask(42, 43, "G"), 1);
     assert.equal(bandMask(null, null, "G"), 1);
 });
+
+test("exports data.gouv.fr : paires complètes, plus récente d'abord, URL hors jeu ignorée", async () => {
+    const { listExports, ALLOWED_PREFIX } = await import("../anfrExports.js");
+    const r = (stamp, kind, modified = "2026-11-06T08:30:15Z", prefix = ALLOWED_PREFIX) => ({
+        url: `${prefix}20261106-083015/${stamp}-export-etalab-${kind}.zip`,
+        last_modified: modified,
+    });
+    const exports = listExports([
+        r("20260930", "data"),
+        r("20260930", "ref"),
+        r("20261031", "data"),
+        r("20261031", "ref"),
+        r("20261130", "data"),
+        r("20261231", "data", undefined, "https://example.com/"),
+        r("20261231", "ref", undefined, "https://example.com/"),
+    ]);
+    assert.deepEqual(
+        exports.map((e) => e.month),
+        ["202610", "202609"],
+    );
+    assert.equal(exports[0].date, "2026-10-31");
+});

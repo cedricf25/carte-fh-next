@@ -22,6 +22,8 @@ Puis http://carte-fh.localhost:3300.
 |---|---|
 | `npm run dev` | Serveur de développement (port 3300) |
 | `npm run import:anfr -- <data.zip> <ref.zip>` | Importe un export ANFR en instantané mensuel |
+| `npm run import:anfr -- --latest` | Télécharge et importe le dernier export publié, s'il manque |
+| `npm run import:anfr -- --month AAAAMM` | Télécharge et importe l'export d'un mois donné |
 | `npm test` | Tests unitaires (`node:test`) |
 | `npm run lint` | ESLint |
 
