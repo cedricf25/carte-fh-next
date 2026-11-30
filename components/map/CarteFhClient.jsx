@@ -39,6 +39,14 @@ export function CarteFhClient({ markup, config, init }) {
         window.__carteFhLoaded = true;
         window.CARTE_FH = config;
 
+        // Crédits à la première visite seulement : ensuite, le bouton ⓘ les rouvre.
+        try {
+            if (localStorage.getItem("carteFh.creditsSeen")) document.getElementById("credits").style.display = "none";
+            else localStorage.setItem("carteFh.creditsSeen", "1");
+        } catch {
+            // Stockage indisponible (navigation privée stricte) : crédits affichés comme à l'origine.
+        }
+
         const onKeyDown = (e) => window.touche_clavier?.(e);
         document.addEventListener("keydown", onKeyDown);
 

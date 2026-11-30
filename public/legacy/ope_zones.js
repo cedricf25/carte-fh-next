@@ -325,6 +325,15 @@ function build_interface(fit,zone,select_ope){
 	
 	document.getElementById('choix_zone').style.display='none';
 	current_zone=zone;
+	// Ajout : le Plan IGN (fond par défaut) ne couvre ni Wallis, ni la Polynésie,
+	// ni la Nouvelle-Calédonie. On y bascule sur OSM, sans toucher à un fond
+	// choisi par l'utilisateur (satellite, topo).
+	var fond_voulu = (['fr_986','fr_987','fr_988'].indexOf(zone)>-1) ? layer_osm : layer_clair;
+	var fond_actuel = map.hasLayer(layer_clair) ? layer_clair : (map.hasLayer(layer_osm) ? layer_osm : null);
+	if(fond_actuel && fond_actuel!==fond_voulu){
+		map.removeLayer(fond_actuel);
+		map.addLayer(fond_voulu);
+	}
 	document.getElementById("nom_zone").innerHTML=liste_ope_zones[zone].nom_zone;
 	for(id_zone in liste_ope_zones){
 		if(id_zone==zone){

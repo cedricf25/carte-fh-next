@@ -133,7 +133,15 @@ layer_opentopomap = L.tileLayer( 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.p
 	attribution: 'Kartendaten: © <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, SRTM | Kartendarstellung: © <a href="http://opentopomap.org/">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
 	opacity: "0.5"
 });
+// Fond clair par défaut (ajout) : le rendu OSM, très chargé, noie les liaisons colorées.
+// Plan IGN de la Géoplateforme, sans clé comme le géocodage et les profils.
+layer_clair = L.tileLayer( 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
+	attribution: '© <a href="https://www.ign.fr/">IGN</a>',
+	className: 'fond_attenue', // atténué dans modern.css
+	maxZoom: 19
+});
 base_layers = {
+	"Plan IGN": layer_clair,
 	"OSM": layer_osm,
 	"ESRI World Imagery": layer_arcgis,
 	"ESRI World Topo": layer_arcgis_topo,
@@ -142,7 +150,7 @@ base_layers = {
 map = L.map( 'map_canvas', {
     minZoom: 5,
 	closePopupOnClick: false,
-	layers: [layer_osm],
+	layers: [layer_clair], // layer_osm à l'origine
 	zoomControl: false,
 	keyboard: false,
 	noWrap: true
@@ -155,6 +163,16 @@ L.control.scale().addTo(map);
 L.control.layers(base_layers,null,{position: "bottomright"}).addTo(map);
 new L.Control.Measure({localization:'fr', position: "bottomright", primaryLengthUnit: "kilometers", primaryAreaUnit: "sqmeters", activeColor: "#000000", completedColor: "#606060"}).addTo(map);
 L.control.zoom({position:"bottomright"}).addTo(map);
+// Ajout : la géolocalisation (case à cocher du panneau de droite à l'origine) devient
+// un bouton de carte au-dessus du zoom ; la case check_geoloc est gardée dedans.
+L.Control.Geoloc = L.Control.extend({
+	onAdd: function(){
+		var el=document.getElementById('b_geoloc');
+		L.DomEvent.disableClickPropagation(el);
+		return el;
+	}
+});
+new L.Control.Geoloc({position:"bottomright"}).addTo(map);
 // Géocodage IGN (Géoplateforme) : l'ancien service Esri ne répond plus.
 var provider = {
 	search: function(options){
@@ -173,8 +191,27 @@ var searchControl = new GeoSearch.GeoSearchControl({
   style: 'bar',
   autoClose: true,
   showMarker: false,
-  searchLabel: 'Rechercher un lieu...'
+  searchLabel: 'Lieu ou n° de support…' // « Rechercher un lieu... » à l'origine
 }).addTo(map);
+// Ajout : la barre de recherche sert aussi pour un n° de support (le champ « Par n° de
+// support » a été retiré). Un nombre seul n'est pas envoyé au géocodage : l'écouteur,
+// posé en capture sur le formulaire, passe avant ceux du plugin sur le champ.
+(function(){
+	var form=searchControl.searchElement.elements.form;
+	var input=searchControl.searchElement.elements.input;
+	['keydown','keypress','keyup','input'].forEach(function(type){
+		form.addEventListener(type, function(e){
+			var v=input.value.trim();
+			if(!/^\d{1,9}$/.test(v)){return;}
+			e.stopPropagation();
+			if(type=='keydown' && e.keyCode==13){
+				e.preventDefault();
+				input.blur();
+				recherche_sup(parseInt(v,10));
+			}
+		}, true);
+	});
+})();
 searchControl.searchElement.elements.input.focus();
 /*searchControl.searchElement.elements.input.onblur = function() {
     setTimeout(function(input) {
@@ -485,9 +522,9 @@ function redraw(index_hist){
 function ajax(){
 	document.getElementById("aff_restreint").innerHTML = "Chargement...";
 	document.getElementById("aff_restreint").style.color = "#e68900";
-	document.getElementById("controle_left").style.height=(document.documentElement.clientHeight - 90) + "px";
-	document.getElementById("controle_right").style.height=(document.documentElement.clientHeight - 240) + "px";
-	
+	// Modifié : les hauteurs des panneaux gauche et droit étaient fixées ici. Il n'y a
+	// plus qu'un panneau, dont la hauteur maximale est donnée par modern.css.
+
     var url=build_url_liens();
 	var key_hist=array_search(url,hist_url);
 	if(key_hist!=false && hist_result[key_hist]!=""){

@@ -44,7 +44,8 @@ pointillés dans leur azimut.
 Chaque import produit `data/anfr/AAAAMM.json.gz` ; le sélecteur de date de la carte
 navigue entre les mois importés.
 
-Profils altimétriques et recherche de lieu : Géoplateforme IGN (sans clé).
+Fond de carte par défaut (Plan IGN, sauf 986, 987, 988 sur OSM), profils altimétriques
+et recherche de lieu : Géoplateforme IGN (sans clé).
 
 ## Déploiement
 

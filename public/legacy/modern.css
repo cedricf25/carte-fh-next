@@ -1,0 +1,539 @@
+/* Habillage moderne de l'interface d'origine.
+   Chargée après style.css, cette feuille ne fait que surcharger. Elle suppose le
+   balisage regroupé de components/map/legacyMarkup.js : un panneau unique à
+   gauche (#controle_left), une barre d'état (#barre_etat) et le bouton de
+   géolocalisation (#b_geoloc) placé par le script parmi les contrôles de carte. */
+
+:root {
+	--ui-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--ui-text: #1f2937;
+	--ui-muted: #6b7280;
+	--ui-panel: rgba(255, 255, 255, 0.94);
+	--ui-sub: #f3f4f6;
+	--ui-sub2: #f9fafb;
+	--ui-line: #e5e7eb;
+	--ui-accent: #2563eb;
+	--ui-radius: 10px;
+	--ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- Panneau unique à gauche ---------- */
+
+#controle_left,
+#barre_etat,
+#credits,
+#choix_zone,
+#detail_sup,
+.leaflet-container {
+	font-family: var(--ui-font);
+	color: var(--ui-text);
+}
+
+#controle_left {
+	top: 10px;
+	left: 10px;
+	width: 260px;
+	max-height: calc(100% - 64px);
+	font-size: 13px;
+	background: var(--ui-panel);
+	backdrop-filter: blur(8px);
+	border-radius: 12px;
+	box-shadow: var(--ui-shadow);
+	pointer-events: all;
+	overflow: hidden;
+}
+#panel_head {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 6px 6px 6px 14px;
+	border-bottom: 1px solid var(--ui-line);
+}
+#panel_titre {
+	flex: 1;
+	font-weight: 700;
+	font-size: 14px;
+}
+#panel_corps {
+	overflow-y: auto;
+	min-height: 0;
+}
+#controle_left.replie #panel_corps {
+	display: none;
+}
+#controle_left.replie #panel_head {
+	border-bottom: none;
+}
+#controle_left.replie #panel_replier svg {
+	transform: rotate(180deg);
+}
+
+/* Les anciens blocs deviennent des sections du panneau */
+.box {
+	border: none;
+	background: none;
+	margin: 0;
+	padding: 4px 0;
+	border-bottom: 1px solid var(--ui-line);
+	pointer-events: all;
+}
+.box:last-child {
+	border-bottom: none;
+}
+
+/* Boutons à icône (panneau, fiche) */
+.bouton_icone {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	padding: 0;
+	border: none;
+	border-radius: 8px;
+	background: none;
+	color: var(--ui-muted);
+	cursor: pointer;
+	transition: background 0.12s, color 0.12s;
+}
+.bouton_icone:hover {
+	background: var(--ui-sub);
+	color: var(--ui-text);
+}
+
+.tab_col td {
+	padding: 3px 6px;
+}
+.tab_niv2 {
+	background: var(--ui-sub);
+}
+.tab_niv3 {
+	background: var(--ui-sub2);
+}
+.border_bottom {
+	border-bottom: 1px solid var(--ui-line);
+}
+
+/* Lignes d'en-tête repliables (Filtrage, Recherche, Bandes…) */
+tr.clickable .ligne_plus {
+	text-align: left;
+	font-weight: 600;
+	padding: 6px 10px;
+}
+tr.clickable:hover {
+	background: rgba(0, 0, 0, 0.04);
+}
+.toggle {
+	width: 22px;
+	color: var(--ui-muted);
+	font-weight: 500;
+	font-size: 16px;
+	line-height: 1;
+}
+.ligne_plus {
+	height: auto;
+}
+
+/* Lignes à case à cocher : toute la ligne au survol */
+#tab_bandes tr:hover,
+#tab_prop_sup2 tr:hover,
+#tab_nat_sup2 tr:hover,
+#tab_ope_main tr:hover,
+#tab_autres_ope tr:hover,
+#tab_lim_aff tr:hover {
+	background: rgba(0, 0, 0, 0.035);
+}
+
+/* ---------- Champs ---------- */
+
+input[type="checkbox"],
+input[type="radio"] {
+	accent-color: var(--ui-accent);
+	width: 14px;
+	height: 14px;
+	margin: 0 4px 0 2px;
+	vertical-align: -2px;
+	cursor: pointer;
+}
+
+input[type="button"] {
+	font: 500 12px var(--ui-font) !important;
+	color: var(--ui-text);
+	background: #fff;
+	border: 1px solid #d1d5db;
+	border-radius: 6px;
+	padding: 3px 10px;
+	cursor: pointer;
+	transition: background 0.12s, border-color 0.12s;
+}
+input[type="button"]:hover:not(:disabled) {
+	background: var(--ui-sub);
+	border-color: #9ca3af;
+}
+input[type="button"]:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+/* ---------- Sections du panneau ---------- */
+
+/* Zone : ligne cliquable qui ouvre la liste des zones */
+#b_zone {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 9px 14px;
+}
+#b_zone:hover {
+	background: rgba(0, 0, 0, 0.035);
+}
+#nom_zone {
+	flex: 1;
+	font-weight: 600;
+}
+.zone_icone {
+	display: inline-flex;
+	color: var(--ui-muted);
+}
+
+/* Navigation de date : boutons compacts autour du mois */
+#b_date td {
+	padding: 4px 2px;
+}
+#b_date input[type="button"] {
+	font-size: 15px !important;
+	line-height: 1;
+	padding: 4px 0;
+	width: 30px;
+}
+#date_select {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	font-size: 14px;
+	width: 80px;
+}
+
+/* Légende des opérateurs : pastilles rondes */
+#b_ope td {
+	padding: 4px 6px;
+}
+.color_cell {
+	width: 14px;
+	padding-right: 2px;
+}
+/* La pastille est une table d'une cellule colorée : on l'aplatit en bloc rond. */
+.color_cell .tab_col,
+.color_cell .tab_col * {
+	display: block;
+	padding: 0;
+	width: 12px;
+	height: 12px;
+}
+.color_cell .tab_col {
+	border-radius: 50%;
+	overflow: hidden;
+}
+
+.border_top {
+	border-top: 1px solid var(--ui-line);
+}
+
+/* ---------- Barre d'état (bas de carte) ---------- */
+
+#barre_etat {
+	position: absolute;
+	z-index: 2;
+	bottom: 22px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	white-space: nowrap;
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	color: var(--ui-muted);
+	background: var(--ui-panel);
+	backdrop-filter: blur(8px);
+	border-radius: 999px;
+	box-shadow: var(--ui-shadow);
+	padding: 5px 14px;
+	pointer-events: none;
+}
+#aff_restreint {
+	font-weight: 600;
+}
+#aff_nb_liens::before,
+#aff_nb_supports::before {
+	content: "·";
+	margin-right: 6px;
+}
+
+/* ---------- Bouton de géolocalisation (contrôle de carte) ---------- */
+
+#b_geoloc label {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	background: #fff;
+	color: var(--ui-text);
+	cursor: pointer;
+}
+#b_geoloc label:hover {
+	background: #f4f4f4;
+}
+#b_geoloc input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+#b_geoloc label:has(input:checked) {
+	color: var(--ui-accent);
+}
+#b_geoloc label:has(input:checked) svg {
+	fill: currentColor;
+}
+
+/* ---------- Fenêtres : crédits et choix de zone ---------- */
+
+#credits,
+#choix_zone {
+	border: none;
+	background: #fff;
+	border-radius: 12px;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+	padding: 16px 18px;
+	line-height: 1.45;
+}
+#credits,
+#choix_zone {
+	left: 282px;
+	top: 10px;
+}
+#credits {
+	width: 330px;
+	font-size: 12.5px;
+}
+#credits h3 {
+	margin: 0 0 8px;
+	font-size: 16px;
+}
+#credits p {
+	margin: 10px 0 0;
+}
+#credits a {
+	color: var(--ui-accent);
+	text-decoration: none;
+}
+#credits a:hover {
+	text-decoration: underline;
+}
+
+#choix_zone {
+	right: auto;
+	width: 300px;
+	font-size: 13.5px;
+	line-height: 1.9;
+}
+#choix_zone .clickable {
+	padding: 2px 8px;
+	border-radius: 6px;
+}
+#choix_zone .clickable:hover {
+	background: var(--ui-sub);
+}
+
+.Xquit {
+	top: 8px;
+	right: 8px;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	text-align: center;
+	border-radius: 50%;
+	color: var(--ui-muted);
+	font-weight: 500;
+	font-size: 13px;
+}
+.Xquit:hover {
+	background: var(--ui-sub);
+	color: var(--ui-text);
+}
+
+/* ---------- Fiche support (panneau de droite) ---------- */
+
+#detail_sup {
+	background: #f9fafb;
+	border-left: 1px solid var(--ui-line);
+	box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08);
+	padding: 12px;
+}
+#d_header {
+	align-items: center;
+	gap: 2px;
+}
+/* Logos (Cartoradio, OSM, Google Maps) au format des boutons à icône */
+#d_header .img_click {
+	box-sizing: content-box;
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
+	padding: 6px;
+	border-radius: 8px;
+	transition: background 0.12s;
+}
+#d_header .img_click:hover,
+#d_header .bouton_icone:hover {
+	background: var(--ui-line);
+}
+#d_link_to_sup,
+#d_link_cartoradio,
+#d_link_osm,
+#d_link_gmaps {
+	margin-right: 0;
+}
+#d_img_close,
+#d_img_center {
+	margin-left: 0;
+}
+#d_descr {
+	border: none;
+	background: #fff;
+	border-radius: var(--ui-radius);
+	box-shadow: var(--ui-shadow);
+	padding: 12px 6px 8px;
+}
+#d_titre {
+	font-size: 15px;
+}
+#d_adresse {
+	font-size: 12.5px;
+	color: var(--ui-muted);
+	line-height: 1.4;
+}
+.d_titre,
+.p_titre {
+	font-size: 13px;
+	font-weight: 600;
+	margin: 10px 0 4px;
+}
+#d_num_sup {
+	font-size: 11.5px;
+	color: var(--ui-muted);
+}
+#photo_large {
+	border: none;
+	border-radius: 8px;
+}
+
+/* Tableaux d'antennes (fiche et bulle de support) */
+.t_ant {
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+.t_ant td {
+	padding: 2px 4px;
+	border-bottom: 1px solid #f0f1f3;
+	white-space: nowrap;
+}
+/* Fiche élargie (320 px à l'origine) : les quatre colonnes tiennent sur une ligne */
+#d_sup {
+	width: 400px;
+}
+#div_photo_large {
+	width: 390px;
+}
+#d_ant .t_ant {
+	font-size: 11.5px;
+}
+.t_ant tr {
+	cursor: default;
+}
+
+/* ---------- Bulles et contrôles Leaflet ---------- */
+
+/* Fond Plan IGN : désaturé pour que les liaisons colorées ressortent
+   (l'original atténuait OSM par une opacité de 0,7). */
+.fond_attenue {
+	filter: saturate(0.2) brightness(1.06) contrast(0.92);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-rrose-content-wrapper {
+	border-radius: 12px;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.leaflet-popup-content,
+.leaflet-rrose-content {
+	font-family: var(--ui-font);
+	margin: 10px 12px;
+	line-height: 1.35;
+}
+.p_adresse {
+	font-size: 12px;
+	color: var(--ui-muted);
+	line-height: 1.35;
+}
+.p_num_sup {
+	font-size: 11px;
+	color: var(--ui-muted);
+}
+.plus_details a {
+	color: var(--ui-accent);
+	font-weight: 500;
+}
+
+.leaflet-touch .leaflet-bar,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-control-measure {
+	border: none;
+	border-radius: 8px;
+	box-shadow: var(--ui-shadow);
+	overflow: hidden;
+}
+.leaflet-bar a {
+	color: var(--ui-text);
+}
+.leaflet-control-layers-expanded {
+	padding: 8px 12px;
+	font-size: 13px;
+}
+.leaflet-control-scale-line {
+	border-color: #6b7280;
+	background: rgba(255, 255, 255, 0.8);
+	font-family: var(--ui-font);
+}
+
+/* Recherche de lieu (barre centrée en haut) */
+.leaflet-control-geosearch.bar {
+	width: 380px;
+}
+.leaflet-control-geosearch.bar form {
+	border: none;
+	border-radius: 999px;
+	box-shadow: var(--ui-shadow);
+	padding: 0 12px;
+}
+.leaflet-control-geosearch form input {
+	font: 13.5px var(--ui-font);
+	height: 38px;
+	border-radius: 999px;
+}
+.leaflet-control-geosearch .results.active {
+	border-top-color: var(--ui-line);
+}
+.leaflet-control-geosearch .results > * {
+	font-size: 13px;
+	line-height: 28px;
+	border-radius: 6px;
+}
+.leaflet-control-geosearch .results.active:after {
+	display: none;
+}
+.leaflet-control-geosearch a.reset {
+	line-height: 38px;
+	color: var(--ui-muted);
+}
