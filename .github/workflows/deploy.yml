@@ -1,0 +1,82 @@
+name: Build and Deploy
+
+on:
+    push:
+        branches: ["master"]
+    workflow_dispatch:
+
+# Un seul déploiement à la fois : deux builds simultanés sur le serveur se marcheraient dessus
+concurrency:
+    group: deploy-production
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+
+jobs:
+    deploy:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            # Même schéma que rncmobile-next : l'image est construite sur le serveur, à
+            # côté du docker-compose.yml qui la fait tourner (service carte_fh_app).
+            - name: Build and deploy over SSH
+              # Épinglée par SHA de commit (celui du tag v1.0.3) : un tag se déplace,
+              # et cette action reçoit la clé SSH du serveur de production.
+              uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+              env:
+                  REPOSITORY: ${{ github.repository }}
+                  GIT_SHA: ${{ github.sha }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  APP_DIR: ${{ secrets.SERVER_APP_DIR }}
+                  SRC_DIR: ${{ secrets.SERVER_SRC_DIR }}
+                  COMPOSE_SERVICE: ${{ secrets.SERVER_COMPOSE_SERVICE }}
+              with:
+                  host: ${{ secrets.SERVER_IP }}
+                  username: ${{ secrets.SERVER_USER }}
+                  key: ${{ secrets.SSH_PRIVATE_KEY }}
+                  command_timeout: 25m
+                  envs: REPOSITORY,GIT_SHA,GH_TOKEN,APP_DIR,SRC_DIR,COMPOSE_SERVICE
+                  script: |
+                      set -euo pipefail
+
+                      APP_DIR="${APP_DIR:-$HOME}"
+                      # Dossier distinct de `source/`, qui est le clone de rncmobile-next.
+                      SRC_DIR="${SRC_DIR:-$APP_DIR/carte-fh-source}"
+                      COMPOSE_SERVICE="${COMPOSE_SERVICE:-carte_fh_app}"
+
+                      # 1. Sources à jour sur le serveur (contexte de build du compose)
+                      if [ ! -d "$SRC_DIR/.git" ]; then
+                          git clone "https://x-access-token:$GH_TOKEN@github.com/$REPOSITORY.git" "$SRC_DIR"
+                      fi
+                      cd "$SRC_DIR"
+                      # On ne laisse pas traîner le token dans la config git du serveur,
+                      # même si un fetch échoue (d'où le trap).
+                      strip_git_token() {
+                          git -C "$SRC_DIR" remote set-url origin "https://github.com/$REPOSITORY.git" 2>/dev/null || true
+                      }
+                      trap strip_git_token EXIT
+                      git remote set-url origin "https://x-access-token:$GH_TOKEN@github.com/$REPOSITORY.git"
+                      git fetch origin master
+                      strip_git_token
+                      git reset --hard "$GIT_SHA"
+                      git clean -fd
+
+                      # 2. Build de l'image. Pas de base à joindre ni de secret de build :
+                      #    un `docker compose build` simple suffit.
+                      cd "$APP_DIR"
+                      BUILD_LOG="$APP_DIR/deploy-carte-fh-build.log"
+                      # shellcheck disable=SC2086
+                      if ! docker compose build $COMPOSE_SERVICE > "$BUILD_LOG" 2>&1; then
+                          echo "Échec du build. 200 dernières lignes (log complet : $BUILD_LOG) :" >&2
+                          tail -n 200 "$BUILD_LOG" >&2
+                          exit 1
+                      fi
+                      grep -E "Compiled successfully|Failed to build" "$BUILD_LOG" | tail -n 3 || true
+
+                      # 3. Redémarrage sur la nouvelle image. --no-deps : ne jamais recréer
+                      #    au passage les autres services du compose (MariaDB, rncmobile…).
+                      # shellcheck disable=SC2086
+                      docker compose up -d --no-deps $COMPOSE_SERVICE
+
+                      docker image prune -f

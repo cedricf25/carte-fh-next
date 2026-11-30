@@ -1,0 +1,5 @@
+/* Tailwind sans sa feuille de réinitialisation (preflight) : elle modifierait
+   l'interface d'origine (images en block, titres, tableaux), servie telle quelle. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);

@@ -1,0 +1,27 @@
+{
+    "name": "carte-fh-next",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "next dev -p 3300",
+        "build": "next build",
+        "start": "next start -p 3300",
+        "lint": "eslint app components src",
+        "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/__tests__/*.test.js\"",
+        "import:anfr": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-anfr.mjs"
+    },
+    "dependencies": {
+        "@tailwindcss/postcss": "^4.3.1",
+        "next": "^16.3.4",
+        "react": "^19.3.0",
+        "react-dom": "^19.3.0",
+        "unzipper": "^0.12.3"
+    },
+    "devDependencies": {
+        "eslint": "^9.39.5",
+        "eslint-config-next": "^16.3.4",
+        "postcss": "^8.5.28",
+        "prettier": "^3.8.4",
+        "tailwindcss": "^4.3.1"
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "compilerOptions": {
+        "checkJs": true,
+        "skipLibCheck": true,
+        "noEmit": true,
+        "incremental": true,
+        "esModuleInterop": true,
+        "module": "esnext",
+        "moduleResolution": "node",
+        "jsx": "react-jsx",
+        "plugins": [
+            {
+                "name": "next"
+            }
+        ],
+        "target": "ES2017",
+        "strict": false
+    },
+    "include": ["next-env.d.ts", "**/*.js", "**/*.jsx", "postcss.config.mjs"],
+    "exclude": ["data", "node_modules", ".next", ".vscode"]
+}

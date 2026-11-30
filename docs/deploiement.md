@@ -1,0 +1,83 @@
+# Déploiement sur le serveur de rncmobile
+
+carte-fh.fr tourne sur le même serveur que rncmobile-next, dans un conteneur de
+plus de son `docker-compose.yml`, derrière le même nginx-proxy-manager. Le
+schéma de déploiement est le même : GitHub Actions se connecte au serveur en SSH,
+met à jour un clone du dépôt et y construit l'image.
+
+Différence notable avec rncmobile : **aucune base de données**. Les données sont
+des instantanés ANFR (`/data/anfr/AAAAMM.json.gz`) lus à l'exécution, dans un
+volume. Le build n'a donc besoin d'aucun secret ni du réseau de l'hôte.
+
+## 1. Service à ajouter au docker-compose.yml du serveur
+
+```yaml
+    carte_fh_app:
+        image: carte-fh-next:local
+        container_name: carte-fh-next
+        restart: always
+        <<: *hardening
+        # Construite ici, jamais tirée d'un registre.
+        pull_policy: never
+        build:
+            # Clone du dépôt maintenu par le workflow GitHub Actions
+            # (secret SERVER_SRC_DIR, par défaut $APP_DIR/carte-fh-source).
+            context: ./carte-fh-source
+            dockerfile: docker/Dockerfile
+            # Cible explicite : sans elle, docker build prend la dernière étape du Dockerfile.
+            target: runner
+            args:
+                NEXT_PUBLIC_BASE_URL: https://carte-fh.fr
+        environment:
+            NEXT_PUBLIC_BASE_URL: https://carte-fh.fr
+        volumes:
+            # Instantanés ANFR et cache des noms de communes.
+            - ./docker/carte-fh:/data
+        networks:
+            - backend_network
+```
+
+Le conteneur tourne sous l'utilisateur `nextjs` (uid 1001) : le dossier du volume
+doit lui appartenir.
+
+```bash
+mkdir -p docker/carte-fh/imports && sudo chown -R 1001:1001 docker/carte-fh
+```
+
+## 2. Proxy
+
+Dans nginx-proxy-manager, un « Proxy Host » `carte-fh.fr` (et `www.carte-fh.fr`)
+vers `http://carte-fh-next:3000`, avec un certificat Let's Encrypt. Le conteneur
+est sur `backend_network`, comme le proxy.
+
+## 3. Secrets GitHub du dépôt carte-fh-next
+
+Les mêmes que ceux de rncmobile-next pour l'accès SSH :
+
+| Secret | Valeur |
+|---|---|
+| `SERVER_IP`, `SERVER_USER`, `SSH_PRIVATE_KEY` | accès SSH au serveur |
+| `SERVER_APP_DIR` | dossier du `docker-compose.yml` |
+| `SERVER_SRC_DIR` | facultatif, défaut `$SERVER_APP_DIR/carte-fh-source` |
+| `SERVER_COMPOSE_SERVICE` | facultatif, défaut `carte_fh_app` |
+
+Le workflow (`.github/workflows/deploy.yml`) se déclenche à chaque push sur `master`.
+
+## 4. Importer un mois de données ANFR
+
+Télécharger les deux archives « export etalab » du jeu de données
+[Données sur les installations radioélectriques de plus de 5 watts](https://www.data.gouv.fr/fr/datasets/donnees-sur-les-installations-radioelectriques-de-plus-de-5-watts-1/)
+(`AAAAMMJJ-export-etalab-data.zip` et `AAAAMMJJ-export-etalab-ref.zip`), les déposer
+dans `docker/carte-fh/imports/`, puis :
+
+```bash
+docker compose exec carte_fh_app node /opt/import/scripts/import-anfr.mjs \
+    /data/imports/20261031-export-etalab-data.zip /data/imports/20261031-export-etalab-ref.zip
+```
+
+L'import prend une vingtaine de secondes et écrit `/data/anfr/202610.json.gz`. Le
+site le prend en compte sans redémarrage. Chaque mois importé reste consultable
+avec le sélecteur de date ; les archives zip peuvent ensuite être supprimées.
+
+Un mois déjà importé localement peut aussi être copié tel quel dans
+`docker/carte-fh/anfr/`.

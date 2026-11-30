@@ -1,0 +1,19 @@
+# Dépendances et build
+node_modules
+npm-debug.log
+.next
+out
+
+# Données ANFR : elles vivent dans le volume /data, jamais dans l'image
+data
+
+# Environnement (ne jamais copier les secrets locaux)
+.env
+.env*.local
+
+# Divers
+.git
+.github
+.claude
+.DS_Store
+docker
