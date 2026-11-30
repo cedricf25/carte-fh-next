@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { createContext, useContext, useMemo, useReducer, useState } from "react";
 import { linksParams } from "../../src/lib/mapQuery.js";
 import { buildOperators, initialSelection, selectedOperators, zoneOperators } from "../../src/lib/operators.js";
+import { useJson } from "./api.js";
 
 // État de la carte, en trois contextes pour que le survol (fréquent) ne fasse pas
 // redessiner le panneau : filtres (ce qui part dans les requêtes), interface (carte,
@@ -42,36 +43,6 @@ function filtersReducer(state, action) {
         default:
             throw new Error(`Action inconnue : ${action.type}`);
     }
-}
-
-// Résultats de /api/liens déjà reçus : revenir sur une vue récente ne redemande rien.
-const CACHE_SIZE = 4;
-
-function useLinksData(query) {
-    const cache = useRef(new Map());
-    const [result, setResult] = useState({ query: null, data: null, error: false });
-    useEffect(() => {
-        if (!query) return;
-        const hit = cache.current.get(query);
-        if (hit) {
-            setResult({ query, data: hit, error: false });
-            return;
-        }
-        const ctrl = new AbortController();
-        fetch(`/api/liens?${query}`, { signal: ctrl.signal })
-            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-            .then((data) => {
-                cache.current.set(query, data);
-                if (cache.current.size > CACHE_SIZE) cache.current.delete(cache.current.keys().next().value);
-                setResult({ query, data, error: false });
-            })
-            .catch((err) => {
-                if (err.name !== "AbortError") setResult((r) => ({ ...r, query, error: true }));
-            });
-        return () => ctrl.abort();
-    }, [query]);
-    const loading = Boolean(query) && result.query !== query;
-    return { data: result.data, error: result.error && !loading, loading };
 }
 
 /**
@@ -137,12 +108,10 @@ export function MapStore({ page, init, children }) {
     const [creditsOpen, setCreditsOpen] = useState(false);
 
     const linksQuery = view ? linksParams(query, view) : null;
-    const links = useLinksData(linksQuery);
+    // Revenir sur une vue récente ne redemande rien.
+    const links = useJson(linksQuery && `/api/liens?${linksQuery}`, { keep: true, cacheSize: 4 });
 
     const [hover, setHover] = useState(null); // { ants: [AER…] } | { sup: no_sup }
-
-    const groupOfLink = useCallback((link) => operators.groupOf(link.ope), [operators]);
-    const colorOf = useCallback((adm) => operators.get(operators.groupOf(adm))?.color ?? "#6A6A6A", [operators]);
 
     const filters = useMemo(
         () => ({ state, dispatch, page, operators, list, selection, query, latestMonth, allProps, allNats }),
@@ -178,10 +147,8 @@ export function MapStore({ page, init, children }) {
             setMeasuring,
             links,
             linksQuery,
-            groupOfLink,
-            colorOf,
         }),
-        [map, view, baseLayer, popup, detail, network, profile, pendingSupport, creditsOpen, panelOpen, changesInfo, dateJump, measuring, links, linksQuery, groupOfLink, colorOf],
+        [map, view, baseLayer, popup, detail, network, profile, pendingSupport, creditsOpen, panelOpen, changesInfo, dateJump, measuring, links, linksQuery],
     );
     const hoverValue = useMemo(() => ({ hover, setHover }), [hover]);
 

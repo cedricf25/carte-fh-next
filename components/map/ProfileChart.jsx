@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatDistance as km } from "./format.js";
 
 const W = 640;
 const H = 200;
@@ -24,7 +25,6 @@ const ticks = (min, max, target) => {
     for (let v = Math.ceil(min / step) * step; v <= max; v += step) out.push(v);
     return out;
 };
-const km = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
 /**
  * Profil d'un bond (séries de /api/profil, src/lib/fresnel.js) : relief corrigé de la

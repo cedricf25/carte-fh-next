@@ -7,8 +7,9 @@ import { supportParams } from "../../src/lib/mapQuery.js";
 import { cn } from "../../src/lib/utils";
 import { Button } from "../ui/button";
 import { ANT, antennaSystem, groupAntennas, linkSystem, natureName } from "./antennas.js";
-import { formatNumber, supportSummary, useJson } from "./api.js";
-import { PANES, ensurePanes } from "./LinksLayer.jsx";
+import { supportSummary, useJson } from "./api.js";
+import { formatNumber } from "./format.js";
+import { PANES, ensurePanes } from "./panes.js";
 import { MapPopover } from "./MapPopover.jsx";
 import { MobileChips, SupportMobileSites, mobileByOperator } from "./MobileSites.jsx";
 import { useNetwork, visibleColor } from "./Network.jsx";
@@ -164,7 +165,7 @@ const penalty = (d) => (d.penalite ? ` (−${formatNumber(d.penalite, 1)})` : ""
 
 /** Vis-à-vis probables d'une antenne sans vis-à-vis, avec tracé de l'hypothèse choisie. */
 function FacingCandidates({ link }) {
-    const { map, colorOf } = useUi();
+    const { map } = useUi();
     const { state, operators } = useFilters();
     const { data, error, loading } = useJson(`/api/orphelines?id=${link.nos_ant[0]}&date=${state.date}`);
     const [active, setActive] = useState(-1);
@@ -173,8 +174,8 @@ function FacingCandidates({ link }) {
         if (!map || !candidate) return;
         ensurePanes(map);
         const a = data.antenne;
-        const color = visibleColor(colorOf(a.ope));
-        const opts = { pane: PANES.overlay[0], interactive: false };
+        const color = visibleColor(operators.colorOf(a.ope));
+        const opts = { pane: PANES.overlay, interactive: false };
         const group = L.layerGroup([
             L.polyline([a.coords, candidate.coords], { ...opts, color: "#ffffff", weight: 6, opacity: 0.8 }),
             L.polyline([a.coords, candidate.coords], { ...opts, color, weight: 3, opacity: 1, dashArray: "8,8" }),
@@ -182,7 +183,7 @@ function FacingCandidates({ link }) {
         ]).addTo(map);
         map.fitBounds(L.latLngBounds([a.coords, candidate.coords]), { padding: [60, 60], maxZoom: 14 });
         return () => group.remove();
-    }, [map, data, candidate, colorOf]);
+    }, [map, data, candidate, operators]);
 
     return (
         <div className="border-t px-3 py-2">
@@ -230,7 +231,7 @@ function LinkPopover({ popup, onClose }) {
     const link = popup.link;
     const resolved = !(link.stat & 2);
     const distKm = resolved ? L.latLng(link.coords[0]).distanceTo(link.coords.at(-1)) / 1000 : null;
-    const group = operators.get(operators.groupOf(link.ope));
+    const group = operators.groupOfAdm(link.ope);
 
     // Profil altimétrique d'une liaison résolue, affiché dans le panneau du profil.
     useEffect(() => {
@@ -248,7 +249,7 @@ function LinkPopover({ popup, onClose }) {
                     variant="secondary"
                     size="xs"
                     className="mt-2 rounded-full"
-                    onClick={() => show(link.nos_sup[0], group?.adm ?? [link.ope])}
+                    onClick={() => show(link.nos_sup[0], group.adm)}
                     title="Liaisons de cet exploitant reliées de proche en proche à ce support"
                 >
                     <NetworkIcon />

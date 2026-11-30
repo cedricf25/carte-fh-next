@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { buildOrphanIndex, findOrphanCandidates } from "../../../src/lib/orphanCandidates.js";
 import { intOrNull, monthParam } from "../../../src/lib/requestParams.js";
-import { getSnapshot } from "../../../src/services/snapshotStore.js";
+import { getSnapshot, perSnapshot } from "../../../src/services/snapshotStore.js";
 
-const indexes = new WeakMap();
+const orphanIndex = perSnapshot(buildOrphanIndex);
 
 const antennaOut = (a, refs) => ({
     id: a.id,
@@ -23,8 +23,7 @@ export async function GET(request) {
     const id = intOrNull(q.get("id"));
     const snapshot = await getSnapshot(monthParam(q.get("date")));
     if (id === null || !snapshot) return NextResponse.json({ error: "Paramètre id manquant ou données absentes" }, { status: 400 });
-    if (!indexes.has(snapshot)) indexes.set(snapshot, buildOrphanIndex(snapshot));
-    const res = findOrphanCandidates(indexes.get(snapshot), id);
+    const res = findOrphanCandidates(orphanIndex(snapshot), id);
     if (!res) return NextResponse.json({ error: "Antenne introuvable", id, date: snapshot.month }, { status: 404 });
     return NextResponse.json({
         date: snapshot.month,

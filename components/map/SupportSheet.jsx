@@ -8,28 +8,15 @@ import { cn } from "../../src/lib/utils";
 import { Button } from "../ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { ANT, antennaSystem, groupAntennas, natureName } from "./antennas.js";
 import { useJson } from "./api.js";
+import { IconButton } from "./IconButton.jsx";
 import { SupportMobileSites } from "./MobileSites.jsx";
 import { useNetwork } from "./Network.jsx";
-import { useSearch } from "./SearchBox.jsx";
+import { useSearch } from "./useSearch.js";
 import { useFilters, useHover, useUi } from "./store.jsx";
 
-function HeaderLink({ href, label, children }) {
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8" asChild>
-                    <a href={href} target="_blank" rel="noreferrer" aria-label={label}>
-                        {children}
-                    </a>
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-    );
-}
+const HeaderLink = (props) => <IconButton external {...props} />;
 
 function AntennaTable({ group, ants }) {
     const { hover, setHover } = useHover();
@@ -86,8 +73,8 @@ function AntennaTable({ group, ants }) {
 
 function HistoryAntenna({ a, firstImport }) {
     const { operators } = useFilters();
-    const group = operators.get(operators.groupOf(a.adm));
-    const color = group?.color ?? "#6A6A6A";
+    const group = operators.groupOfAdm(a.adm);
+    const color = group.color;
     let period = a.presente
         ? `vue depuis ${monthLabel(a.premier_mois)}${a.premier_mois === firstImport ? " (premier export importé)" : ""}`
         : `vue de ${monthLabel(a.premier_mois)} à ${monthLabel(a.dernier_mois)}`;
@@ -95,7 +82,7 @@ function HistoryAntenna({ a, firstImport }) {
     return (
         <div className={cn("border-l-[3px] py-1 pl-2 text-xs", !a.presente && "opacity-60")} style={{ borderLeftColor: color }}>
             <div>
-                <b style={{ color }}>{group?.name ?? a.exploitant}</b> {a.systeme}, {a.az}°, {a.h} m
+                <b style={{ color }}>{group.name}</b> {a.systeme}, {a.az}°, {a.h} m
             </div>
             <div className="text-muted-foreground">{period}</div>
             {a.changements.length > 0 && (
@@ -169,14 +156,9 @@ export function SupportSheet() {
                     <ExternalLinkIcon />
                 </HeaderLink>
                 <span className="flex-1" />
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-8" aria-label="Centrer sur ce support" onClick={() => findSupport(detail)}>
-                            <CrosshairIcon />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Centrer sur ce support</TooltipContent>
-                </Tooltip>
+                <IconButton label="Centrer sur ce support" onClick={() => findSupport(detail)}>
+                    <CrosshairIcon />
+                </IconButton>
                 <Button variant="ghost" size="icon" className="size-8" aria-label="Fermer" onClick={() => setDetail(null)}>
                     <XIcon />
                 </Button>

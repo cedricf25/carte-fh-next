@@ -19,14 +19,20 @@ sur carte-fh.fr. Voir README.md pour le fonctionnement et les commandes.
 - **Pas de base de données.** Les données sont des instantanés ANFR
   (`data/anfr/AAAAMM.json.gz`, `DATA_DIR` en production) produits par
   `scripts/import-anfr.mjs` et gardés en mémoire par `src/services/snapshotStore.js`.
+  Chemins, lecture/écriture gzip atomique et cache relu au changement de fichier :
+  `src/services/dataFiles.js`, partagé par le site et les scripts. Un index calculé
+  sur un instantané passe par `perSnapshot()`.
 - **Client React + shadcn/ui** (`components/map/`, Leaflet 1.9 via react-leaflet,
   chargé sans SSR). Composants shadcn dans `components/ui/`, en JS : après
   `npx shadcn add`, lancer `node scripts/shadcn-relative.mjs` (la CLI écrit des
   imports `@/…` alors que le projet n'a pas d'alias). État de la carte dans
   `components/map/store.jsx` (filtres, interface, survol : trois contextes pour que
   le survol ne redessine pas le panneau). Liaisons et supports gérés impérativement
-  (`LinksLayer.jsx`, rendu canvas avec marge de clic), bulles = Popover Radix ancré
-  au point de la carte (`MapPopover.jsx`).
+  (`LinksLayer.jsx`, rendu canvas avec marge de clic) ; toute couche Leaflet prend
+  son plan dans `panes.js`. Bulles = Popover Radix ancré au point de la carte
+  (`MapPopover.jsx`). Chargements par `useJson` (`api.js`), nombres par `format.js`,
+  boutons à icône par `IconButton.jsx`, couleur et groupe d'un exploitant par
+  `operators.colorOf` / `groupOfAdm`.
 - Les règles de l'interface reprises de l'original sont dans `src/lib/` avec tests :
   exploitants et zones (`operatorData.js`, `operators.js`), requêtes et adresse
   partageable (`mapQuery.js`, relue par `shareParams.js`), style des liaisons

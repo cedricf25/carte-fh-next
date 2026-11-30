@@ -1,4 +1,4 @@
-import { FH_BANDS } from "./fhBands.js";
+import { FH_BANDS, bandCenterGhz } from "./fhBands.js";
 
 const EARTH_RADIUS_M = 6371000;
 const SPEED_OF_LIGHT = 299792458;
@@ -34,7 +34,7 @@ export function earthBulge(d1, d2, k = DEFAULT_K) {
 /** Fréquence (GHz) d'une liaison : centre de la bande la plus basse de son masque, ou null. */
 export function linkFrequencyGhz(bandeCode) {
     const band = FH_BANDS.find((b) => b.min !== null && bandeCode & (1 << b.bit));
-    return band ? (band.min + band.max) / 2 : null;
+    return band ? bandCenterGhz(band) : null;
 }
 
 const round1 = (v) => Math.round(v * 10) / 10;

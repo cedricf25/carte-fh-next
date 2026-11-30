@@ -20,6 +20,10 @@ export const FH_BANDS = [
     { bit: 15, label: "70/80 GHz", min: 71, max: 86 },
 ];
 
+/** Centre (GHz) d'une bande de FH_BANDS, null pour « Autres ». */
+// Arrondi : 1,3 + 1,6 ne tombe pas juste en virgule flottante.
+export const bandCenterGhz = (band) => (band.min === null ? null : Math.round(((band.min + band.max) / 2) * 1e4) / 1e4);
+
 /** Libellés des bandes d'un masque `bande_code`. */
 export function bandLabels(mask) {
     return FH_BANDS.filter((b) => mask & (1 << b.bit)).map((b) => b.label);

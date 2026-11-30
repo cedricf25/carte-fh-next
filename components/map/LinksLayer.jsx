@@ -5,26 +5,17 @@ import { useEffect, useRef } from "react";
 import { extendLine } from "../../src/lib/geo.js";
 import { HIGHLIGHT_WEIGHT, linkDash, linkOpacity, linkWeight, supportRadius } from "../../src/lib/linkStyle.js";
 import { OWNER_COLORS, PALETTE } from "../../src/lib/operatorData.js";
-import { useSearch } from "./SearchBox.jsx";
+import { PANES, ensurePanes } from "./panes.js";
+import { useSearch } from "./useSearch.js";
 import { useFilters, useHover, useUi } from "./store.jsx";
-
-// Plans de la carte, au-dessus des tuiles (200) et sous les infobulles Leaflet (650) :
-// liaisons, puis surimpressions (réseau connexe, nouveautés, vis-à-vis), puis supports.
-export const PANES = { links: ["fhLinks", 410], overlay: ["fhOverlay", 420], supports: ["fhSupports", 430] };
-
-export function ensurePanes(map) {
-    for (const [name, z] of Object.values(PANES)) {
-        if (!map.getPane(name)) map.createPane(name).style.zIndex = String(z);
-    }
-}
 
 // Liaisons non résolues : la visée est prolongée de 20 km quand la bulle est ouverte.
 const EXTENSION_KM = 20;
 
 /** Liaisons et supports de /api/liens, mis à jour par différence comme redraw() d'origine. */
 export function LinksLayer() {
-    const { map, links, popup, setPopup, groupOfLink, colorOf, baseLayer, view, pendingSupport, setPendingSupport, setDetail } = useUi();
-    const { state } = useFilters();
+    const { map, links, popup, setPopup, baseLayer, view, pendingSupport, setPendingSupport, setDetail } = useUi();
+    const { state, operators } = useFilters();
     const { hover, setHover } = useHover();
     const { findSupport } = useSearch();
     const layers = useRef({ polys: new Map(), marks: new Map(), renderer: null });
@@ -42,7 +33,7 @@ export function LinksLayer() {
         ensurePanes(map);
         // Rendu canvas : il accepte une marge de clic autour des traits fins (tolerance),
         // plus large au doigt.
-        layers.current.renderer = L.canvas({ pane: PANES.links[0], tolerance: L.Browser.mobile ? 10 : 5 });
+        layers.current.renderer = L.canvas({ pane: PANES.links, tolerance: L.Browser.mobile ? 10 : 5 });
         const { polys, marks } = layers.current;
         return () => {
             for (const p of polys.values()) p.layer.remove();
@@ -69,7 +60,7 @@ export function LinksLayer() {
             const no = Number(key.slice(1));
             let m = marks.get(no);
             if (!m) {
-                m = L.circleMarker(s.coords, { pane: PANES.supports[0], color: "#000", weight: 1, opacity: 1, fillOpacity: 1 });
+                m = L.circleMarker(s.coords, { pane: PANES.supports, color: "#000", weight: 1, opacity: 1, fillOpacity: 1 });
                 m.on("click", (e) => {
                     L.DomEvent.stop(e);
                     actions.current.openSupport(no, m.getLatLng());
@@ -99,7 +90,7 @@ export function LinksLayer() {
                 continue;
             }
             const entry = { link };
-            const layer = L.polyline(link.coords, { pane: PANES.links[0], renderer, color: colorOf(link.ope) });
+            const layer = L.polyline(link.coords, { pane: PANES.links, renderer, color: operators.colorOf(link.ope) });
             layer.on("click", (e) => {
                 L.DomEvent.stop(e);
                 actions.current.openLink(code, entry.link, e.latlng);
@@ -109,7 +100,7 @@ export function LinksLayer() {
             entry.layer = layer.addTo(map);
             polys.set(code, entry);
         }
-    }, [map, data, colorOf]);
+    }, [map, data, operators]);
 
     // Style : épaisseur (zoom, fond, survol, bulle) et opacité (bulle ouverte).
     const zoom = view?.zoom ?? 6;
@@ -118,7 +109,7 @@ export function LinksLayer() {
         const base = linkWeight(zoom, baseLayer === "imagery");
         let focus = null;
         if (popup?.kind === "support") focus = { supports: [popup.noSup], group: null };
-        if (popup?.kind === "link") focus = { supports: popup.link.nos_sup, group: groupOfLink(popup.link) };
+        if (popup?.kind === "link") focus = { supports: popup.link.nos_sup, group: operators.groupOf(popup.link.ope) };
         for (const [code, { layer, link }] of layers.current.polys) {
             const bold =
                 (popup?.kind === "link" && popup.code === code) ||
@@ -126,26 +117,26 @@ export function LinksLayer() {
                 (hover?.sup != null && link.nos_sup.includes(hover.sup));
             layer.setStyle({
                 weight: bold ? HIGHLIGHT_WEIGHT : base,
-                opacity: linkOpacity(link, groupOfLink(link), focus),
+                opacity: linkOpacity(link, operators.groupOf(link.ope), focus),
                 dashArray: linkDash(link.stat),
             });
         }
-    }, [map, data, zoom, baseLayer, popup, hover, groupOfLink]);
+    }, [map, data, zoom, baseLayer, popup, hover, operators]);
 
     // Prolongation de la visée d'une liaison non résolue dont la bulle est ouverte.
     useEffect(() => {
         if (!map || popup?.kind !== "link" || !(popup.link.stat & 2)) return;
         const [a, b] = popup.link.coords;
         const line = L.polyline([a, extendLine(a, b, EXTENSION_KM)], {
-            pane: PANES.links[0],
+            pane: PANES.links,
             renderer: layers.current.renderer,
             interactive: false,
-            color: colorOf(popup.link.ope),
+            color: operators.colorOf(popup.link.ope),
             weight: linkWeight(zoom, baseLayer === "imagery"),
             dashArray: linkDash(popup.link.stat),
         }).addTo(map);
         return () => line.remove();
-    }, [map, popup, colorOf, zoom, baseLayer]);
+    }, [map, popup, operators, zoom, baseLayer]);
 
     // Support demandé (recherche, lien partagé) : ouvert dès qu'il est affiché. Celui d'un
     // lien partagé hors de la vue est cherché, puis la carte s'y centre.

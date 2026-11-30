@@ -40,20 +40,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Separator } from "../ui/separator";
 import { Switch } from "../ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { IconButton } from "./IconButton.jsx";
 import { useFilters, useUi } from "./store.jsx";
-
-function IconButton({ label, children, ...props }) {
-    return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" className="size-8" aria-label={label} {...props}>
-                    {children}
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent>{label}</TooltipContent>
-        </Tooltip>
-    );
-}
 
 function Swatch({ color }) {
     return <span className="inline-block size-3 shrink-0 rounded-sm border border-black/15" style={{ backgroundColor: color }} />;
@@ -406,16 +394,9 @@ export function ControlPanel() {
                     Faisceaux hertziens
                 </button>
                 <CopyLinkButton />
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-8" asChild>
-                            <a href="/stats" aria-label="Statistiques">
-                                <BarChart3Icon />
-                            </a>
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Statistiques</TooltipContent>
-                </Tooltip>
+                <IconButton label="Statistiques" href="/stats">
+                    <BarChart3Icon />
+                </IconButton>
                 <IconButton label="À propos" onClick={() => setCreditsOpen(true)}>
                     <InfoIcon />
                 </IconButton>

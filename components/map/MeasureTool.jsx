@@ -3,11 +3,12 @@
 import L from "leaflet";
 import { RulerIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { formatDistance } from "./format.js";
 import { MapButton } from "./MapButtons.jsx";
-import { PANES, ensurePanes } from "./LinksLayer.jsx";
+import { PANES, ensurePanes } from "./panes.js";
 import { useUi } from "./store.jsx";
 
-const fmt = (m) => (m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(2).replace(".", ",")} km`);
+const fmt = (m) => formatDistance(m, 2);
 
 /**
  * Outil de mesure (remplace leaflet-measure) : deux clics posent un segment, sa longueur
@@ -30,7 +31,7 @@ export function MeasureTool() {
         g.clearLayers();
         let start = null;
         let line = null;
-        const style = { pane: PANES.overlay[0], interactive: false };
+        const style = { pane: PANES.overlay, interactive: false };
         const container = map.getContainer();
         container.style.cursor = "crosshair";
         const onMove = (e) => {

@@ -8,43 +8,33 @@
 // writeMonthStats() pour chaque mois qu'il importe : ce script sert au rattrapage.
 
 import { existsSync, mkdirSync } from "node:fs";
-import { readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { gunzipSync } from "node:zlib";
 import { STATS_VERSION, computeStats } from "../src/lib/snapshotStats.js";
-
-const anfrDir = path.join(path.resolve(process.env.DATA_DIR || "data"), "anfr");
-const statsDir = path.join(anfrDir, "stats");
+import { anfrDir, monthsIn, readGzJson, snapshotFile, statsFile, writeAtomic } from "../src/services/dataFiles.js";
 
 /** Écrit les statistiques d'un instantané et renvoie le chemin du fichier. */
 export async function writeMonthStats(snapshot) {
-    mkdirSync(statsDir, { recursive: true });
-    const file = path.join(statsDir, `${snapshot.month}.json`);
-    // Écrit à côté puis renommé, comme l'instantané : le site ne lit jamais un fichier à moitié écrit.
-    await writeFile(`${file}.tmp`, JSON.stringify(computeStats(snapshot)));
-    await rename(`${file}.tmp`, file);
+    const file = statsFile(snapshot.month);
+    mkdirSync(path.dirname(file), { recursive: true });
+    await writeAtomic(file, JSON.stringify(computeStats(snapshot)));
     return file;
 }
 
 async function isStale(month) {
-    const statsFile = path.join(statsDir, `${month}.json`);
-    if (!existsSync(statsFile)) return true;
-    const [snap, stats] = await Promise.all([stat(path.join(anfrDir, `${month}.json.gz`)), stat(statsFile)]);
+    const file = statsFile(month);
+    if (!existsSync(file)) return true;
+    const [snap, stats] = await Promise.all([stat(snapshotFile(month)), stat(file)]);
     if (snap.mtimeMs > stats.mtimeMs) return true;
     // Un format de statistiques plus récent que le fichier impose de le recalculer.
-    return JSON.parse(await readFile(statsFile, "utf8")).version !== STATS_VERSION;
+    return JSON.parse(await readFile(file, "utf8")).version !== STATS_VERSION;
 }
 
 async function main(args) {
     const force = args.includes("--force");
     const only = args.filter((a) => /^\d{6}$/.test(a));
-    const available = existsSync(anfrDir)
-        ? (await readdir(anfrDir))
-              .map((f) => /^(\d{6})\.json\.gz$/.exec(f)?.[1])
-              .filter(Boolean)
-              .sort()
-        : [];
+    const available = await monthsIn(anfrDir());
     const months = only.length ? available.filter((m) => only.includes(m)) : available;
     for (const m of only) if (!available.includes(m)) console.warn(`${m} : aucun instantané.`);
 
@@ -52,7 +42,7 @@ async function main(args) {
     for (const month of months) {
         if (!force && !(await isStale(month))) continue;
         const t0 = Date.now();
-        const snapshot = JSON.parse(gunzipSync(await readFile(path.join(anfrDir, `${month}.json.gz`))).toString("utf8"));
+        const snapshot = await readGzJson(snapshotFile(month));
         const file = await writeMonthStats(snapshot);
         console.log(`${month} : ${file} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
         done++;

@@ -8,26 +8,20 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadio
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "../../src/lib/utils";
 import { BASE_LAYERS } from "./baseLayers.js";
+import { IconButton } from "./IconButton.jsx";
 import { MeasureButton } from "./MeasureTool.jsx";
 import { useUi } from "./store.jsx";
 
-export function MapButton({ label, active, className, children, ...props }) {
+/** Bouton de carte (colonne de droite), enfoncé quand `active`. */
+export function MapButton({ active, className, ...props }) {
     return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <Button
-                    variant="outline"
-                    size="icon"
-                    aria-label={label}
-                    aria-pressed={active}
-                    className={cn("size-9 bg-background shadow-sm", active && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground", className)}
-                    {...props}
-                >
-                    {children}
-                </Button>
-            </TooltipTrigger>
-            <TooltipContent side="left">{label}</TooltipContent>
-        </Tooltip>
+        <IconButton
+            variant="outline"
+            side="left"
+            aria-pressed={active}
+            className={cn("size-9 bg-background shadow-sm", active && "bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground", className)}
+            {...props}
+        />
     );
 }
 

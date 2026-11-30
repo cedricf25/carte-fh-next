@@ -2,6 +2,7 @@
 
 import { Badge } from "../ui/badge";
 import { cn } from "../../src/lib/utils";
+import { formatNumber } from "./format.js";
 import { useUi } from "./store.jsx";
 
 /** État de l'affichage et compteurs, en bas de la carte. */
@@ -22,9 +23,9 @@ export function StatusBar() {
                 <Badge variant="outline" className={cn("border-current", status.className)}>
                     {status.text}
                 </Badge>
-                <span>{nbLinks.toLocaleString("fr-FR")} liens</span>
+                <span>{formatNumber(nbLinks)} liens</span>
                 <span className="text-muted-foreground">·</span>
-                <span>{nbSupports.toLocaleString("fr-FR")} supports</span>
+                <span>{formatNumber(nbSupports)} supports</span>
             </div>
         </div>
     );

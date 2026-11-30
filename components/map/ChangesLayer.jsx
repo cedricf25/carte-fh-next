@@ -3,7 +3,7 @@
 import L from "leaflet";
 import { useEffect } from "react";
 import { useJson } from "./api.js";
-import { PANES, ensurePanes } from "./LinksLayer.jsx";
+import { PANES, ensurePanes } from "./panes.js";
 import { useFilters, useUi } from "./store.jsx";
 
 const STYLES = {
@@ -36,7 +36,7 @@ export function ChangesLayer() {
         const group = L.layerGroup().addTo(map);
         for (const l of data.liens) {
             const st = STYLES[l.kind];
-            L.polyline(l.coords, { pane: PANES.overlay[0], color: st.color, dashArray: st.dashArray, weight: 4, opacity: 0.9 })
+            L.polyline(l.coords, { pane: PANES.overlay, color: st.color, dashArray: st.dashArray, weight: 4, opacity: 0.9 })
                 .bindTooltip(l.texte.map(escapeHtml).join("<br>"), { sticky: true, className: "changes-tooltip" })
                 .addTo(group);
         }

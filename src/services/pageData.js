@@ -1,5 +1,5 @@
 import { operatorsByZone } from "../lib/zones.js";
-import { getSnapshot, listMonths } from "./snapshotStore.js";
+import { getSnapshot, listMonths, perSnapshot } from "./snapshotStore.js";
 
 // Les libellés à placer en tête de liste, comme dans l'interface d'origine.
 const PINNED_PROPS = [0, 12];
@@ -13,7 +13,7 @@ function orderedEntries(refs, usedIds, pinned, fallback = {}) {
     return [...head, ...rest].map((id) => [id, label(id)]);
 }
 
-const zoneCache = new WeakMap();
+const zoneOpsOf = perSnapshot(operatorsByZone);
 
 /** Ce dont la page a besoin pour générer l'interface, ou null sans données. */
 export async function getPageData() {
@@ -21,13 +21,12 @@ export async function getPageData() {
     const snapshot = await getSnapshot();
     if (!snapshot) return null;
 
-    const usedProps = new Set([0, 12]);
+    const usedProps = new Set(PINNED_PROPS);
     const usedNatures = new Set([0]);
     for (const s of Object.values(snapshot.supports)) {
         usedProps.add(s.tpo);
         usedNatures.add(s.nat);
     }
-    if (!zoneCache.has(snapshot)) zoneCache.set(snapshot, operatorsByZone(snapshot));
 
     return {
         months,
@@ -35,6 +34,6 @@ export async function getPageData() {
         props: orderedEntries(snapshot.refs.proprietaires, usedProps, PINNED_PROPS, { 0: "Inconnu" }),
         natures: orderedEntries(snapshot.refs.natures, usedNatures, PINNED_NATURES),
         exploitants: snapshot.refs.exploitants,
-        zoneOps: zoneCache.get(snapshot),
+        zoneOps: zoneOpsOf(snapshot),
     };
 }

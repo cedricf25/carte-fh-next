@@ -10,7 +10,9 @@ const groupId = (adm) => [...adm].sort((a, b) => a - b).join("_");
 /**
  * serverNames : { ADM_ID: nom } des exploitants de l'instantané, qui complètent la
  * table d'origine pour les exploitants apparus depuis.
- * Renvoie { byId: Map(id → groupe), groupOf(adm) → id, name(adm) → nom d'exploitant }.
+ * Renvoie { byId: Map(id → groupe), get(id) → groupe, groupOf(adm) → id,
+ * groupOfAdm(adm) → groupe, colorOf(adm) → couleur, name(adm) → nom d'exploitant }.
+ * Un ADM_ID inconnu reçoit son propre groupe : groupOfAdm ne renvoie jamais undefined.
  */
 export function buildOperators(serverNames = {}) {
     const names = { ...serverNames, ...EXPLOITANT_NAMES };
@@ -36,6 +38,8 @@ export function buildOperators(serverNames = {}) {
         groupOf: ensure,
         name: (adm) => names[adm] || String(adm),
         get: (id) => byId.get(String(id)),
+        groupOfAdm: (adm) => byId.get(ensure(adm)),
+        colorOf: (adm) => byId.get(ensure(adm)).color,
     };
 }
 

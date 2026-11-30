@@ -9,10 +9,9 @@ import { useFilters } from "./store.jsx";
 export function mobileByOperator(sites, operators) {
     const out = new Map();
     for (const s of sites || []) {
-        const id = operators.groupOf(s.adm);
-        const g = operators.get(id);
-        if (!out.has(id)) out.set(id, { group: id, name: g?.name ?? s.nom, color: g?.color ?? "#6A6A6A", techs: new Set() });
-        for (const t of s.techs) out.get(id).techs.add(t);
+        const g = operators.groupOfAdm(s.adm);
+        if (!out.has(g.id)) out.set(g.id, { group: g.id, name: g.name, color: g.color, techs: new Set() });
+        for (const t of s.techs) out.get(g.id).techs.add(t);
     }
     return [...out.values()].map((o) => ({ ...o, techs: [...o.techs].sort() }));
 }

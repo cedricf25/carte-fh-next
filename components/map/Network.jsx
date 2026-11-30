@@ -3,8 +3,9 @@
 import L from "leaflet";
 import { useCallback, useEffect } from "react";
 import { Button } from "../ui/button";
-import { formatNumber, getJson } from "./api.js";
-import { PANES, ensurePanes } from "./LinksLayer.jsx";
+import { getJson } from "./api.js";
+import { formatNumber } from "./format.js";
+import { PANES, ensurePanes } from "./panes.js";
 import { useFilters, useUi } from "./store.jsx";
 
 // Couleur d'un réseau : celle de l'exploitant, violet s'il n'en a pas (blanc illisible).
@@ -36,8 +37,8 @@ export function useNetwork() {
 }
 
 export function NetworkLayer() {
-    const { map, network, colorOf } = useUi();
-    const { state } = useFilters();
+    const { map, network } = useUi();
+    const { state, operators } = useFilters();
     const { clear } = useNetwork();
 
     // Le réseau affiché appartient au mois affiché.
@@ -50,11 +51,11 @@ export function NetworkLayer() {
         if (!map || !data || data.nb_liens === 0) return;
         ensurePanes(map);
         const group = L.layerGroup().addTo(map);
-        const color = visibleColor(colorOf(data.ops[0]));
+        const color = visibleColor(operators.colorOf(data.ops[0]));
         const bounds = L.latLngBounds([]);
         let start = null;
         for (const l of data.liens) {
-            const opts = { pane: PANES.overlay[0], interactive: false };
+            const opts = { pane: PANES.overlay, interactive: false };
             L.polyline(l.coords, { ...opts, color: "#ffffff", weight: 8, opacity: 0.9 }).addTo(group);
             L.polyline(l.coords, { ...opts, color, weight: 4, opacity: 1 }).addTo(group);
             bounds.extend(l.coords);
@@ -62,17 +63,18 @@ export function NetworkLayer() {
             if (i > -1) start = l.coords[i];
         }
         if (start) {
-            L.circleMarker(start, { pane: PANES.overlay[0], interactive: false, radius: 8, color: "#111827", weight: 2, fillColor: "#facc15", fillOpacity: 1 }).addTo(group);
+            L.circleMarker(start, { pane: PANES.overlay, interactive: false, radius: 8, color: "#111827", weight: 2, fillColor: "#facc15", fillOpacity: 1 }).addTo(group);
         }
         if (!map.getBounds().contains(bounds)) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
         return () => group.remove();
-    }, [map, data, colorOf]);
+    }, [map, data, operators]);
     return null;
 }
 
 /** Résumé du réseau affiché, en bas de la carte. */
 export function NetworkSummary() {
-    const { network, operators } = { ...useUi(), ...useFilters() };
+    const { network } = useUi();
+    const { operators } = useFilters();
     const { clear } = useNetwork();
     if (!network) return null;
     const d = network.data;

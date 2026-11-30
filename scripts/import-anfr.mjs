@@ -17,7 +17,7 @@ import path from "node:path";
 import readline from "node:readline";
 import { pipeline } from "node:stream/promises";
 import { Readable } from "node:stream";
-import { createGzip, gunzipSync } from "node:zlib";
+import { createGzip } from "node:zlib";
 import unzipper from "unzipper";
 import { dmsToDecimal, parseDate, parseNumber, splitLine, systemCode } from "../src/lib/anfrParse.js";
 import { ALLOWED_PREFIX, DATASET_API, exportMonth, listExports } from "../src/lib/anfrExports.js";
@@ -26,9 +26,9 @@ import { buildSnapshot } from "../src/lib/anfrSnapshot.js";
 import { addMobileSite, compactMobileSites, mobileTechMask } from "../src/lib/mobileSites.js";
 import { writeMonthStats } from "./build-stats.mjs";
 import { buildHistory } from "./build-history.mjs";
+import { anfrDir, dataDir as dataDirOf, readGzHead, snapshotFile } from "../src/services/dataFiles.js";
 
-const dataDir = path.resolve(process.env.DATA_DIR || "data");
-const outDir = path.join(dataDir, "anfr");
+const dataDir = dataDirOf();
 
 const t0 = Date.now();
 const log = (msg) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s] ${msg}`);
@@ -103,7 +103,7 @@ async function loadCommunes() {
 
 async function importArchives(dataZip, refZip, { month, date }) {
     log(`Import de l'export du ${date}`);
-    mkdirSync(outDir, { recursive: true });
+    mkdirSync(anfrDir(), { recursive: true });
 
     // 1. Émetteurs FH : ils décident de tout ce qu'on garde ensuite. Des émetteurs
     //    mobiles, on ne retient que les technologies présentes sur leur station.
@@ -228,7 +228,7 @@ async function importArchives(dataZip, refZip, { month, date }) {
     const resolved = snapshot.links.filter((l) => l.stat & 1).length;
     log(`${snapshot.antennas.length} antennes, ${resolved} liaisons appariées, ${snapshot.links.length - resolved} antennes sans vis-à-vis`);
 
-    const outFile = path.join(outDir, `${month}.json.gz`);
+    const outFile = snapshotFile(month);
     // Écrit à côté puis renommé : le site ne doit jamais lire un instantané à moitié écrit.
     await pipeline(Readable.from([JSON.stringify(snapshot)]), createGzip(), createWriteStream(`${outFile}.tmp`));
     await rename(`${outFile}.tmp`, outFile);
@@ -238,10 +238,8 @@ async function importArchives(dataZip, refZip, { month, date }) {
 
 // Instantané déjà présent pour ce mois, et de quel export il vient.
 async function importedDate(month) {
-    const file = path.join(outDir, `${month}.json.gz`);
-    if (!existsSync(file)) return null;
-    const head = gunzipSync(await readFile(file)).subarray(0, 200).toString("utf8");
-    return /"date":"([\d-]+)"/.exec(head)?.[1] ?? null;
+    const file = snapshotFile(month);
+    return existsSync(file) ? (await readGzHead(file)).date : null;
 }
 
 async function download(url, file) {
@@ -358,7 +356,7 @@ main(process.argv.slice(2))
     })
     // Nouveautés et historique, une seule fois même après --all : incrémental, il ne
     // recalcule que les mois nouveaux ou réimportés.
-    .then(() => buildHistory({ dataDir, log }))
+    .then(() => buildHistory({ log }))
     .catch((err) => {
         console.error(`[${new Date().toISOString()}] Échec de l'historique : ${err.message}`);
         process.exit(1);

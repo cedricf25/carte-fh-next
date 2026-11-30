@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { NETWORK, buildSupportIndex, connectedNetwork, mainOperator } from "../../../src/lib/networkGraph.js";
 import { intOrNull, intSet, monthParam } from "../../../src/lib/requestParams.js";
-import { getSnapshot } from "../../../src/services/snapshotStore.js";
+import { getSnapshot, perSnapshot } from "../../../src/services/snapshotStore.js";
 
-const indexes = new WeakMap();
+const supportIndex = perSnapshot((snapshot) => buildSupportIndex(snapshot.links));
 
 // Réseau connexe d'un exploitant à partir d'un support : voir src/lib/networkGraph.js.
 export async function GET(request) {
@@ -11,8 +11,7 @@ export async function GET(request) {
     const supId = intOrNull(q.get("no_sup"));
     const snapshot = await getSnapshot(monthParam(q.get("date")));
     if (supId === null || !snapshot) return NextResponse.json({ error: "Paramètre no_sup manquant ou données absentes" }, { status: 400 });
-    if (!indexes.has(snapshot)) indexes.set(snapshot, buildSupportIndex(snapshot.links));
-    const bySupport = indexes.get(snapshot);
+    const bySupport = supportIndex(snapshot);
 
     // Sans exploitant précisé, celui qui a le plus de bonds sur le support.
     let ops = intSet(q.get("op"));

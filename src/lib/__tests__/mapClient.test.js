@@ -20,6 +20,13 @@ test("les exploitants regroupés partagent un groupe, les autres ont le leur", (
     assert.equal(ops.get(ops.groupOf(4242)).name, "4242");
 });
 
+test("groupe et couleur d'un ADM_ID, même inconnu de la table d'origine", () => {
+    assert.equal(ops.groupOfAdm(23).id, "21_23");
+    assert.equal(ops.colorOf(23), ops.get("21_23").color);
+    assert.equal(ops.groupOfAdm(123456).name, "123456");
+    assert.ok(ops.colorOf(123456));
+});
+
 test("liste « Autres » d'une zone : exploitants présents, sans ceux de tête ni doublon", () => {
     const list = zoneOperators(ops, "fr_metro", { fr_metro: [6, 21, 23, 2, 186, 247] });
     assert.deepEqual(list.main, ["6", "158_240", "21_23", "137", "39"]);

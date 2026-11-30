@@ -3,6 +3,7 @@
 import L from "leaflet";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import { FH_BANDS, bandCenterGhz } from "../../src/lib/fhBands.js";
 import { cn } from "../../src/lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -10,33 +11,16 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 import { useJson } from "./api.js";
-import { PANES, ensurePanes } from "./LinksLayer.jsx";
+import { formatDistance, formatFrequency, formatNumber } from "./format.js";
+import { PANES, ensurePanes } from "./panes.js";
 import { ProfileChart, VERDICTS } from "./ProfileChart.jsx";
 import { useUi } from "./store.jsx";
 
-// Centres des bandes de FH_BANDS (src/lib/fhBands.js) : la fréquence que l'API retient
-// pour une liaison réelle de la même bande.
-const BANDS = [
-    ["150 MHz", 0.2],
-    ["450 MHz", 0.45],
-    ["1,4 GHz", 1.45],
-    ["4 GHz", 4.2],
-    ["6 GHz", 6.5125],
-    ["8 GHz", 7.8125],
-    ["11 GHz", 10.85],
-    ["13 GHz", 13],
-    ["14 GHz", 14.8],
-    ["18 GHz", 18.7],
-    ["23 GHz", 22.4],
-    ["26 GHz", 25.85],
-    ["32 GHz", 32.2],
-    ["38 GHz", 38.25],
-    ["70/80 GHz", 78.5],
-];
+// Fréquence que l'API retient pour une liaison réelle de la même bande.
+const BANDS = FH_BANDS.filter((b) => b.min !== null).map((b) => [b.label, bandCenterGhz(b)]);
 
-const num = (v, d) => String(Math.round(v * 10 ** d) / 10 ** d).replace(".", ",");
-const km = (m) => (m < 1000 ? `${Math.round(m)} m` : `${num(m / 1000, 1)} km`);
-const freqText = (ghz) => (ghz < 1 ? `${Math.round(ghz * 1000)} MHz` : `${num(ghz, 2)} GHz`);
+const num = formatNumber;
+const km = formatDistance;
 const parse = (v) => {
     const n = parseFloat(String(v).replace(",", "."));
     return Number.isFinite(n) ? n : null;
@@ -77,7 +61,7 @@ function Summary({ a }) {
         <div className="space-y-1">
             <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 <Cell label="Bond">{km(a.distanceM)}</Cell>
-                {a.freqGhz && <Cell label="Fréquence">{freqText(a.freqGhz)}</Cell>}
+                {a.freqGhz && <Cell label="Fréquence">{formatFrequency(a.freqGhz)}</Cell>}
                 {a.clearanceM < 0 ? (
                     <Cell label="Relief au-dessus de la visée">{num(-a.clearanceM, 1)} m</Cell>
                 ) : a.freqGhz ? (
@@ -154,7 +138,7 @@ export function ProfilePanel() {
         if (!map || hoverPoint === null || !coords?.[hoverPoint]) return;
         ensurePanes(map);
         const [lon, lat] = coords[hoverPoint];
-        const m = L.circleMarker([lat, lon], { pane: PANES.overlay[0], interactive: false, radius: 6, color: "#fff", weight: 2, fillColor: "#111827", fillOpacity: 1 }).addTo(map);
+        const m = L.circleMarker([lat, lon], { pane: PANES.overlay, interactive: false, radius: 6, color: "#fff", weight: 2, fillColor: "#111827", fillOpacity: 1 }).addTo(map);
         return () => m.remove();
     }, [map, hoverPoint, coords]);
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export async function getJson(url, signal) {
     const r = await fetch(url, { signal });
@@ -11,20 +11,33 @@ export async function getJson(url, signal) {
 /**
  * JSON d'une URL (null = rien à charger). Une réponse arrivée après un changement
  * d'URL est ignorée. Renvoie { data, error, loading } ; data garde la dernière
- * réponse pendant le chargement de la suivante si keep vaut true.
+ * réponse pendant le chargement de la suivante (et après une erreur) si keep vaut
+ * true. Avec cacheSize, les dernières réponses sont gardées : revenir sur une URL
+ * récente ne redemande rien.
  */
-export function useJson(url, { keep = false } = {}) {
+export function useJson(url, { keep = false, cacheSize = 0 } = {}) {
+    const cache = useRef(new Map());
     const [state, setState] = useState({ url: null, data: null, error: false });
     useEffect(() => {
         if (!url) return;
+        if (cache.current.has(url)) {
+            setState({ url, data: cache.current.get(url), error: false });
+            return;
+        }
         const ctrl = new AbortController();
         getJson(url, ctrl.signal)
-            .then((data) => setState({ url, data, error: false }))
+            .then((data) => {
+                if (cacheSize > 0) {
+                    cache.current.set(url, data);
+                    if (cache.current.size > cacheSize) cache.current.delete(cache.current.keys().next().value);
+                }
+                setState({ url, data, error: false });
+            })
             .catch((err) => {
-                if (err.name !== "AbortError") setState({ url, data: null, error: true });
+                if (err.name !== "AbortError") setState((s) => ({ url, data: keep ? s.data : null, error: true }));
             });
         return () => ctrl.abort();
-    }, [url]);
+    }, [url, keep, cacheSize]);
     if (!url) return { data: null, error: false, loading: false };
     const fresh = state.url === url;
     return { data: fresh || keep ? state.data : null, error: fresh && state.error, loading: !fresh };
@@ -47,5 +60,3 @@ export function supportSummary(noSup, date) {
     }
     return supportCache.get(key);
 }
-
-export const formatNumber = (n, decimals = 0) => Number(n).toLocaleString("fr-FR", { maximumFractionDigits: decimals });

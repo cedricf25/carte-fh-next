@@ -27,3 +27,19 @@ export function intSet(value) {
 export function monthParam(value) {
     return /^\d{6}$/.test(String(value || "")) ? String(value) : null;
 }
+
+/** Emprise { west, east, north, south } des paramètres de même nom, ou null s'il en manque une. */
+export function boundsParam(params) {
+    const bounds = {};
+    for (const k of ["west", "east", "north", "south"]) {
+        bounds[k] = floatOrNull(params.get(k));
+        if (bounds[k] === null) return null;
+    }
+    return bounds;
+}
+
+/** Nombre dans [min, max], ou null s'il est absent ou hors bornes. */
+export function boundedFloat(value, min, max) {
+    const n = floatOrNull(value);
+    return n !== null && n >= min && n <= max ? n : null;
+}
