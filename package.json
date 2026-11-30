@@ -8,7 +8,9 @@
         "start": "next start -p 3300",
         "lint": "eslint app components src",
         "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/__tests__/*.test.js\"",
-        "import:anfr": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-anfr.mjs"
+        "import:anfr": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-anfr.mjs",
+        "stats": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-stats.mjs",
+        "history": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/build-history.mjs"
     },
     "dependencies": {
         "@tailwindcss/postcss": "^4.3.1",

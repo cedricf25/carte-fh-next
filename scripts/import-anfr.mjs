@@ -5,8 +5,10 @@
 //   npm run import:anfr -- --month AAAAMM    export d'un mois donné
 //   npm run import:anfr -- --all             tous les mois publiés depuis 2015 qui manquent
 //
-// Écrit `<DATA_DIR>/anfr/<AAAAMM>.json.gz` (DATA_DIR vaut ./data par défaut). Chaque
-// mois importé reste disponible dans le sélecteur de date de la carte.
+// Écrit `<DATA_DIR>/anfr/<AAAAMM>.json.gz` (DATA_DIR vaut ./data par défaut) et ses
+// statistiques `<DATA_DIR>/anfr/stats/<AAAAMM>.json` (build-stats.mjs). Chaque
+// mois importé reste disponible dans le sélecteur de date de la carte. Met ensuite à
+// jour les nouveautés et l'historique (scripts/build-history.mjs).
 // Les fichiers sont lus en flux : SUP_BANDE pèse à lui seul 200 Mo.
 
 import { createWriteStream, existsSync, mkdirSync } from "node:fs";
@@ -21,6 +23,9 @@ import { dmsToDecimal, parseDate, parseNumber, splitLine, systemCode } from "../
 import { ALLOWED_PREFIX, DATASET_API, exportMonth, listExports } from "../src/lib/anfrExports.js";
 import { bandMask } from "../src/lib/fhBands.js";
 import { buildSnapshot } from "../src/lib/anfrSnapshot.js";
+import { addMobileSite, compactMobileSites, mobileTechMask } from "../src/lib/mobileSites.js";
+import { writeMonthStats } from "./build-stats.mjs";
+import { buildHistory } from "./build-history.mjs";
 
 const dataDir = path.resolve(process.env.DATA_DIR || "data");
 const outDir = path.join(dataDir, "anfr");
@@ -100,10 +105,14 @@ async function importArchives(dataZip, refZip, { month, date }) {
     log(`Import de l'export du ${date}`);
     mkdirSync(outDir, { recursive: true });
 
-    // 1. Émetteurs FH : ils décident de tout ce qu'on garde ensuite.
+    // 1. Émetteurs FH : ils décident de tout ce qu'on garde ensuite. Des émetteurs
+    //    mobiles, on ne retient que les technologies présentes sur leur station.
     const emitters = new Map();
+    const mobileStations = new Map();
     for await (const get of rows(dataZip, "SUP_EMETTEUR.txt")) {
         const syst = systemCode(get("EMR_LB_SYSTEME"));
+        const mobileMask = syst === null ? mobileTechMask(get("EMR_LB_SYSTEME")) : 0;
+        if (mobileMask) mobileStations.set(get("STA_NM_ANFR"), (mobileStations.get(get("STA_NM_ANFR")) || 0) | mobileMask);
         const emrId = idOf(get("EMR_ID"));
         if (syst === null || emrId === null) continue;
         emitters.set(Number(emrId), {
@@ -132,8 +141,10 @@ async function importArchives(dataZip, refZip, { month, date }) {
     //    SUP_EMETTEUR n'avait pas de date propre, celle de la station en tient lieu.
     const stations = new Map();
     const stationService = new Map();
+    const mobileOps = new Map();
     for await (const get of rows(dataZip, "SUP_STATION.txt")) {
         const sta = get("STA_NM_ANFR");
+        if (mobileStations.has(sta)) mobileOps.set(sta, Number(idOf(get("ADM_ID"))));
         if (!stationSet.has(sta)) continue;
         stations.set(sta, Number(idOf(get("ADM_ID"))));
         stationService.set(sta, parseDate(get("DTE_EN_SERVICE")));
@@ -147,8 +158,12 @@ async function importArchives(dataZip, refZip, { month, date }) {
     //    station) ; avant 2019, une antenne n'y renvoie que par sa station.
     const supports = new Map();
     const stationSupport = new Map();
+    const mobileBySupport = new Map();
     for await (const get of rows(dataZip, "SUP_SUPPORT.txt")) {
         const sta = get("STA_NM_ANFR");
+        if (mobileStations.has(sta)) {
+            addMobileSite(mobileBySupport, Number(idOf(get("SUP_ID"))), mobileOps.get(sta), mobileStations.get(sta));
+        }
         if (!stationSet.has(sta)) continue;
         const supId = Number(idOf(get("SUP_ID")));
         if (!stationSupport.has(sta)) stationSupport.set(sta, supId);
@@ -168,6 +183,16 @@ async function importArchives(dataZip, refZip, { month, date }) {
         });
     }
     log(`SUP_SUPPORT : ${supports.size} supports`);
+    // Sites mobiles des supports FH (champ optionnel `mob`). Le rattachement se fait
+    // par station : une station mobile déclarée sur deux supports compte sur les deux.
+    let nbMobile = 0;
+    for (const [supId, s] of supports) {
+        const ops = mobileBySupport.get(supId);
+        if (!ops) continue;
+        s.mob = compactMobileSites(ops);
+        nbMobile++;
+    }
+    log(`${mobileStations.size} stations mobiles, ${nbMobile} supports FH portant un site mobile`);
 
     // 5. Antennes : azimut, hauteur, dimension, type, et support qui les porte.
     const antennas = new Map();
@@ -197,7 +222,9 @@ async function importArchives(dataZip, refZip, { month, date }) {
         return {};
     });
 
-    const snapshot = buildSnapshot({ month, date, emitters, antennas, stations, supports, refs, communes });
+    // Une antenne est « activée » à la date de l'export, pas à celle de l'import :
+    // un mois rattrapé après coup verrait sinon toutes ses mises en service futures.
+    const snapshot = buildSnapshot({ month, date, emitters, antennas, stations, supports, refs, communes, now: Date.parse(date) });
     const resolved = snapshot.links.filter((l) => l.stat & 1).length;
     log(`${snapshot.antennas.length} antennes, ${resolved} liaisons appariées, ${snapshot.links.length - resolved} antennes sans vis-à-vis`);
 
@@ -206,6 +233,7 @@ async function importArchives(dataZip, refZip, { month, date }) {
     await pipeline(Readable.from([JSON.stringify(snapshot)]), createGzip(), createWriteStream(`${outFile}.tmp`));
     await rename(`${outFile}.tmp`, outFile);
     log(`Écrit : ${outFile}`);
+    log(`Statistiques : ${await writeMonthStats(snapshot)}`);
 }
 
 // Instantané déjà présent pour ce mois, et de quel export il vient.
@@ -300,7 +328,15 @@ async function main(args) {
     return importArchives(dataZip, refZip, { month: exportMonth(time), date: `${m[1]}-${m[2]}-${m[3]}` });
 }
 
-main(process.argv.slice(2)).catch((err) => {
-    console.error(`[${new Date().toISOString()}] Échec de l'import : ${err.message}`);
-    process.exit(1);
-});
+main(process.argv.slice(2))
+    .catch((err) => {
+        console.error(`[${new Date().toISOString()}] Échec de l'import : ${err.message}`);
+        process.exit(1);
+    })
+    // Nouveautés et historique, une seule fois même après --all : incrémental, il ne
+    // recalcule que les mois nouveaux ou réimportés.
+    .then(() => buildHistory({ dataDir, log }))
+    .catch((err) => {
+        console.error(`[${new Date().toISOString()}] Échec de l'historique : ${err.message}`);
+        process.exit(1);
+    });

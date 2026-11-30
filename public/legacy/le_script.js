@@ -537,6 +537,7 @@ function maj_url(){
 	});
 	if(!tous && ops.length){p.push("op_init="+ops.join("|"));}
 	if(d_div.style.display=="flex" && d_div.no_sup){p.push("no_sup_init="+d_div.no_sup);}
+	if(document.getElementById("check_nouveautes").checked){p.push("nouveautes=1");} // ajout : surimpression des nouveautés (fh_nouveautes.js)
 	history.replaceState(history.state,"","?"+p.join("&"));
 }
 
@@ -563,6 +564,7 @@ function ajax(){
 	// Modifié : les hauteurs des panneaux gauche et droit étaient fixées ici. Il n'y a
 	// plus qu'un panneau, dont la hauteur maximale est donnée par modern.css.
 	maj_url(); // ajout : chaque changement d'affichage passe par ici
+	if(window.fh_nouveautes_maj){fh_nouveautes_maj();} // ajout : nouveautés du mois et lien du flux (fh_nouveautes.js)
 
     var url=build_url_liens();
 	var key_hist=array_search(url,hist_url);
@@ -747,6 +749,8 @@ function build_popup_link(event){
 				}else{
 					band=freq_bande_pow[band_f];
 				}
+				// Ajout : fréquence retenue par l'API pour l'analyse de Fresnel (fh_fresnel.js)
+				band=fh_fresnel.freq_hz(obj_gJ,band);
 				trace_profil(obj_gJ,band,dist,true);
 			}
 		};
@@ -767,6 +771,7 @@ function build_popup_link(event){
 	}
 	event.target.bindPopup(le_texte_popup,{maxWidth:900,autoPan:false});
 	event.target.openPopup(event.latlng);
+	if(typeof fh_mobile_link=="function"){fh_mobile_link(event.target);} // ajout : sites mobiles aux extrémités (fh_mobile.js)
 }
 
 function trace_profil(obj_gJ,band,dist,fresh){
@@ -785,6 +790,9 @@ function trace_profil(obj_gJ,band,dist,fresh){
 	if(fresh){
 		//ajout courbure
 		var point_start=L.latLng(obj_gJ.elevation.geometry.coordinates[0][1],obj_gJ.elevation.geometry.coordinates[0][0]);
+		// Modifié : rayon terrestre équivalent (k = 4/3), le même que l'analyse de
+		// /api/profil, au lieu du rayon réel ; 6371000 à l'origine dans offset_x.
+		var r_eq=6371000*((obj_gJ.elevation.analysis||{}).k||4/3);
 		var lowest_alt=9000;
 		for (var i=0;i<obj_gJ.elevation.geometry.coordinates.length;i++){
 			if(obj_gJ.elevation.geometry.coordinates[i][2]<lowest_alt){
@@ -794,7 +802,7 @@ function trace_profil(obj_gJ,band,dist,fresh){
 		for (var i=0;i<obj_gJ.elevation.geometry.coordinates.length;i++){
 			point_x=L.latLng(obj_gJ.elevation.geometry.coordinates[i][1],obj_gJ.elevation.geometry.coordinates[i][0]);
 			dist_x=point_start.distanceTo(point_x);
-			offset_x=Math.sqrt(Math.pow(6371000,2)-Math.pow(dist_x-dist/2,2))-Math.sqrt(Math.pow(6371000,2)-Math.pow(dist/2,2));
+			offset_x=Math.sqrt(Math.pow(r_eq,2)-Math.pow(dist_x-dist/2,2))-Math.sqrt(Math.pow(r_eq,2)-Math.pow(dist/2,2));
 			alt_bas_x=lowest_alt+offset_x;
 			obj_gJ.elevation.geometry.coordinates[i][2]+=offset_x;
 			obj_gJ.elevation.geometry.coordinates[i].push(alt_bas_x,offset_x);
@@ -827,7 +835,8 @@ map.on('measurefinish',function(e){
 	if(e.points.length>1){
 		stored_dist=e.points[0].distanceTo(e.points[1]);
 		el.clear();
-		var url=base_url+'profil?lon='+e.points[0].lng+'|'+e.points[1].lng+'&lat='+e.points[0].lat+'|'+e.points[1].lat;
+		// Modifié : l'URL porte aussi les hauteurs et la fréquence du bond étudié (fh_fresnel.js)
+		var url=fh_fresnel.free_url(e.points);
 		var xhr=null;
 		if (window.XMLHttpRequest) { 
 			xhr = new XMLHttpRequest();
@@ -839,7 +848,7 @@ map.on('measurefinish',function(e){
 		xhr.onreadystatechange = function() {
 			if (xhr.readyState==4){
 				stored_obj_gJ=JSON.parse(xhr.responseText);
-				trace_profil(stored_obj_gJ,NaN,stored_dist,true);
+				trace_profil(stored_obj_gJ,fh_fresnel.freq_hz(stored_obj_gJ,NaN),stored_dist,true); // NaN à l'origine
 			}
 		};
 		xhr.open("GET", url, true);
@@ -884,6 +893,8 @@ function profile_input_change(){
 	stored_obj_gJ.elevation.h_sup_2=h2;
 	stored_obj_gJ.elevation.geometry.coordinates.shift();
 	stored_obj_gJ.elevation.geometry.coordinates.pop();
+	// Ajout : l'analyse de Fresnel est redemandée à l'API avec les nouveaux réglages
+	fh_fresnel.refresh(stored_obj_gJ,h1,h2,freq);
 	trace_profil(stored_obj_gJ,freq,stored_dist,false);
 }
 
@@ -955,6 +966,7 @@ function build_popup_mark_s_2(marker,isopen){
 	
 	la_div_titre.innerHTML=nature_support[s_result.type];
 	la_div_adresse.innerHTML=s_result.adresse + "<br>" + s_result.c_post + " " + s_result.commune;
+	if(typeof fh_mobile_support=="function"){fh_mobile_support(s_result,la_div_adresse);} // ajout : ligne « Site mobile » (fh_mobile.js)
 	la_div_no_support.innerHTML=s_result.nom_prop + " ("+ s_result.no_sup + ")<br><div class=\"plus_details\"><a>+ de détails...</a></div>";
 	for(i=0;i<liste_ope_zones[current_zone].main.length;++i){
 		rows_ope[liste_ope_zones[current_zone].main[i]]=[];
@@ -1109,6 +1121,7 @@ function build_detail_2(d_supports_t,isopen){
 	}
 	d_div_titre.innerHTML=nature_support[s_result.type]+' ('+s_result.hauteur+' m)';
 	d_div_adresse.innerHTML=s_result.adresse + "<br>" + s_result.c_post + " " + s_result.commune;
+	if(typeof fh_mobile_support=="function"){fh_mobile_support(s_result,d_div_adresse);} // ajout : ligne « Site mobile » (fh_mobile.js)
 	d_div_no_support.innerHTML=s_result.nom_prop + " ("+ s_result.no_sup + ")";
 	for(i=0;i<liste_ope_zones[current_zone].main.length;++i){
 		d_rows_ope[liste_ope_zones[current_zone].main[i]]=[];
@@ -1224,6 +1237,7 @@ function build_detail_2(d_supports_t,isopen){
 			d_divs_ope[no_ope].appendChild(d_tabs_ope[no_ope]);
 		}
 	}
+	if(window.fh_historique_support){fh_historique_support(s_result.no_sup);} // ajout : historique des antennes (fh_nouveautes.js)
 }
 function display_photo(marker){
 	img_photo.style.opacity="1"

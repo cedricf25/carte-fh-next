@@ -26,6 +26,8 @@ const ICONS = {
     collapse: icon('<path d="m18 15-6-6-6 6"/>'),
     share: icon('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'),
     check: icon('<path d="M20 6 9 17l-5-5"/>'),
+    chart: icon('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+    feed: icon('<path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>'),
 };
 
 const CREDITS = `<div style="text-align:center"><h3>Carte des Faisceaux Hertziens</h3><a style="display:inline-block" rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/"><img alt="Licence Creative Commons" style="border-width:0" src="/legacy/88x31.png" /></a></div>
@@ -61,6 +63,7 @@ export function legacyMarkup({ props, natures, date }) {
 					<a target="_blank" id="d_link_galerie_2" href=""><img id="photo_large"></a>
 				</div>
 				<div id="d_ant"></div>
+				<div id="d_historique"></div>
 				<div id="d_num_sup" class="p_num_sup"></div>
 			</div>
 		</div>
@@ -71,6 +74,7 @@ export function legacyMarkup({ props, natures, date }) {
 			<div id="panel_head">
 				<span id="panel_titre" class="clickable" onclick="document.getElementById('controle_left').classList.toggle('replie')">Faisceaux hertziens</span>
 				<button type="button" class="bouton_icone" id="copier_lien" onclick="copier_lien()" title="Copier le lien de cette vue">${ICONS.share}${ICONS.check}</button>
+				<a class="bouton_icone" id="lien_stats" href="/stats" title="Statistiques">${ICONS.chart}</a>
 				<button type="button" class="bouton_icone" id="info" onclick="affichage_credits();" title="À propos">${ICONS.info}</button>
 				<button type="button" class="bouton_icone" id="panel_replier" onclick="document.getElementById('controle_left').classList.toggle('replie')" title="Replier le panneau">${ICONS.collapse}</button>
 			</div>
@@ -89,9 +93,16 @@ export function legacyMarkup({ props, natures, date }) {
 						<td class="ligne_plus"><input id="button_plus_plus" type="button" value="»" onclick="change_date(12)" title="Année suivante" disabled></td>
 					</tr>
 					<tr>
-						<td colspan="5" class="ligne_simple" style="display:none"><a id="lien_dl_kml" href="">Télécharger les fichiers kml</a></td>
+						<td colspan="5" class="ligne_simple"><a id="lien_dl_kml" href="" style="display:none">Télécharger les fichiers kml</a><a id="lien_dl_geojson" href="#" download onclick="export_geojson(this)" title="Liaisons affichées, avec les filtres en cours">Exporter en GeoJSON</a></td>
 					</tr>
 				</table>
+			</div>
+			<div class="box" id="b_nouveautes">
+				<div id="nouveautes_tete">
+					<label title="Liaisons ajoutées, démontées ou modifiées depuis le mois importé précédent"><input type="checkbox" id="check_nouveautes" onclick="fh_nouveautes_bascule()">Nouveautés du mois</label>
+					<a id="lien_flux" class="bouton_icone" href="/flux" target="_blank" title="Flux Atom des nouveautés (exploitants et zone choisis)">${ICONS.feed}</a>
+				</div>
+				<div id="nouveautes_resume"></div>
 			</div>
 			<div class="box" id="b_ope">
 				<table class="tab_col" id="tab_ope_main"></table>

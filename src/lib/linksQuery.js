@@ -1,6 +1,8 @@
 // Portage de `liens.php` (carte d'origine) : sélection des liaisons et supports
 // visibles dans l'emprise de la carte, avec la même limitation d'affichage.
 
+import { linkOnMobileSite } from "./mobileSites.js";
+
 const OUT_LEFT = 1;
 const OUT_RIGHT = 2;
 const OUT_BOTTOM = 4;
@@ -55,11 +57,11 @@ const statusMatches = (stat, status) => status === null || ((stat & status & 3) 
 const bandMatches = (band, bandCode) => bandCode === null || (band & bandCode) !== 0;
 
 /**
- * params : { ops:Set, bandCode, status, props:Set|null, nats:Set|null, limit, zoom, bounds }
+ * params : { ops:Set, bandCode, status, props:Set|null, nats:Set|null, limit, zoom, bounds, mobileOnly }
  * Les filtres valant null ne filtrent rien.
  */
 export function queryLinks(snapshot, params) {
-    const { ops, bandCode, status, props, nats, limit, zoom, bounds } = params;
+    const { ops, bandCode, status, props, nats, limit, zoom, bounds, mobileOnly = false } = params;
     const supportOk = (link, i) => (props === null || props.has(link.props[i])) && (nats === null || nats.has(link.nats[i]));
     const visible = (l) => segmentIntersects(l.coords[0][0], l.coords[0][1], l.coords.at(-1)[0], l.coords.at(-1)[1], bounds);
 
@@ -69,6 +71,7 @@ export function queryLinks(snapshot, params) {
     const candidates = [];
     for (const l of snapshot.links) {
         if (!ops.has(l.ope)) continue;
+        if (mobileOnly && !linkOnMobileSite(l, snapshot.supports)) continue;
         candidates.push(l);
         if (!visible(l) || !statusMatches(l.stat, status) || !bandMatches(l.band, bandCode)) continue;
         for (let i = l.nos_sup.length - 1; i >= 0; i--) {

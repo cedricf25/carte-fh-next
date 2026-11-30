@@ -7,7 +7,8 @@ import { pairAntennas } from "./fhPairing.js";
  * - emitters : Map EMR_ID → { sta, aer, syst, service, bands }
  * - antennas : Map `${sta}:${aer}` → { az, h, dim, tae, sup }
  * - stations : Map STA_NM_ANFR → ADM_ID
- * - supports : Map SUP_ID → { lat, lon, nat, tpo, h, adr, cp, insee }
+ * - supports : Map SUP_ID → { lat, lon, nat, tpo, h, adr, cp, insee, mob? }, où `mob`
+ *   (absent des instantanés antérieurs) liste les sites mobiles : [[ADM_ID, masque], …]
  *
  * Une antenne porte souvent plusieurs émetteurs (polarisations, canaux) : elle se
  * reconnaît au couple (station, AER_ID), AER_ID n'étant unique qu'au sein d'une

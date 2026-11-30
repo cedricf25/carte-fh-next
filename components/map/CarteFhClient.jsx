@@ -14,6 +14,10 @@ const LEGACY_SCRIPTS = [
     "leaflet.elevation-0.0.4.mod.js",
     "ope_zones.js",
     "le_script.js",
+    "fh_mobile.js",
+    "fh_reseau.js",
+    "fh_fresnel.js",
+    "fh_nouveautes.js",
 ];
 
 function loadScript(src) {

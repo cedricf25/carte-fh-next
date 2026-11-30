@@ -106,6 +106,10 @@ Ligne de crontab (`crontab -e`), journal dans `~/carte-fh-import.log` :
   (les archives sont supprimées au fur et à mesure) pour ~700 Mo d'instantanés.
 - Un mois publié précis : `… import-anfr.mjs --month 201809`.
 - `--force` réimporte un mois déjà présent.
+- Statistiques de la page `/stats` : chaque import les écrit pour son mois
+  (`/data/anfr/stats/AAAAMM.json`). Pour les mois importés avant leur arrivée :
+  `docker compose exec -T carte_fh_app node /opt/import/scripts/build-stats.mjs`
+  (moins d'une seconde par mois ; `--force` recalcule tout).
 
 Les exports d'avant 2019 n'ont ni `SUP_ID` dans `SUP_ANTENNE` ni date de mise en
 service des émetteurs : le support est alors déduit de la station, et la date de

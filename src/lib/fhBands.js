@@ -20,6 +20,11 @@ export const FH_BANDS = [
     { bit: 15, label: "70/80 GHz", min: 71, max: 86 },
 ];
 
+/** Libellés des bandes d'un masque `bande_code`. */
+export function bandLabels(mask) {
+    return FH_BANDS.filter((b) => mask & (1 << b.bit)).map((b) => b.label);
+}
+
 const UNIT_TO_GHZ = { K: 1e-6, M: 1e-3, G: 1 };
 
 export function toGhz(value, unit) {

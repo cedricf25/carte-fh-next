@@ -1,0 +1,110 @@
+/* Réseau connexe, vis-à-vis probables et export GeoJSON (public/legacy/fh_reseau.js).
+   Chargée après modern.css, dont elle reprend les variables. */
+
+.fh_bouton {
+	font: 500 11.5px var(--ui-font);
+	color: var(--ui-accent);
+	background: var(--ui-sub);
+	border: 1px solid var(--ui-line);
+	border-radius: 999px;
+	padding: 2px 9px;
+	cursor: pointer;
+}
+.fh_bouton:hover {
+	background: #e0e7ff;
+}
+.d_titre .fh_bouton {
+	margin-left: 8px;
+	font-weight: 500;
+}
+.fh_actions {
+	margin-top: 6px;
+}
+
+/* Résumé du réseau, au-dessus de la barre d'état */
+#fh_reseau_resume {
+	position: absolute;
+	z-index: 2;
+	bottom: 56px;
+	left: 50%;
+	transform: translateX(-50%);
+	max-width: calc(100% - 32px);
+	font-size: 12px;
+	line-height: 1.45;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	background: var(--ui-panel);
+	backdrop-filter: blur(8px);
+	border-radius: 12px;
+	box-shadow: var(--ui-shadow);
+	padding: 6px 14px;
+}
+#fh_reseau_resume .fh_bouton {
+	margin-left: 6px;
+}
+.fh_alerte {
+	color: #b45309;
+}
+
+/* Vis-à-vis probables, dans la bulle d'une antenne sans vis-à-vis */
+.fh_vav {
+	margin-top: 8px;
+	border-top: 1px solid var(--ui-line);
+	padding-top: 6px;
+	min-width: 230px;
+}
+.fh_vav_titre {
+	font-weight: 600;
+	font-size: 12px;
+	margin-bottom: 4px;
+}
+.fh_vide {
+	font-size: 11.5px;
+	color: var(--ui-muted);
+}
+.fh_cand {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	font-size: 12px;
+	line-height: 1.3;
+	padding: 4px 6px;
+	border-radius: 8px;
+	cursor: pointer;
+}
+.fh_cand small {
+	color: var(--ui-muted);
+}
+.fh_detail {
+	margin-top: 4px;
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--ui-text);
+}
+.fh_cand:hover,
+.fh_cand.fh_actif {
+	background: var(--ui-sub);
+}
+.fh_score {
+	flex: none;
+	min-width: 26px;
+	text-align: center;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	border-radius: 6px;
+	padding: 2px 4px;
+	background: var(--ui-sub);
+	border: 1px solid var(--ui-line);
+}
+
+#lien_dl_geojson {
+	font-size: 11.5px;
+	color: var(--ui-accent);
+}
+
+@media (max-width: 767px) {
+	#fh_reseau_resume {
+		top: 92px;
+		bottom: auto;
+	}
+}

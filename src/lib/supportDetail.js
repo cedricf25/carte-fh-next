@@ -1,4 +1,5 @@
 import { STAT } from "./fhPairing.js";
+import { mobileSitesDetail } from "./mobileSites.js";
 
 // Portage de `supports.php` : fiche d'un support et de ses antennes FH, au format
 // attendu par l'interface d'origine (antenne = tableau positionnel).
@@ -20,6 +21,7 @@ export function supportDetail(snapshot, supId, { ops, bandCode, status, withAnte
         url_photo_det: "",
         url_cat_photo: "",
         date_found: snapshot.month,
+        sites_mobiles: mobileSitesDetail(s.mob, refs.exploitants),
         antennes: [],
     };
     if (!withAntennas) return detail;

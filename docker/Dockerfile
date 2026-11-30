@@ -51,7 +51,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # dépendances tracées par Next, et `unzipper` n'en fait pas partie. Les chemins
 # relatifs (scripts/ → src/lib/) sont conservés tels quels.
 WORKDIR /opt/import
-COPY --from=builder /app/scripts/import-anfr.mjs ./scripts/
+COPY --from=builder /app/scripts/import-anfr.mjs /app/scripts/build-stats.mjs /app/scripts/build-history.mjs ./scripts/
 COPY --from=builder /app/src/lib ./src/lib
 COPY --from=builder /app/package.json /tmp/package.json
 RUN UNZIPPER_VERSION=$(node -p "require('/tmp/package.json').dependencies.unzipper") \

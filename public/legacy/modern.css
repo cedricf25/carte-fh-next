@@ -465,6 +465,95 @@ input[type="button"]:disabled {
 	cursor: default;
 }
 
+/* Nouveautés du mois (fh_nouveautes.js) : interrupteur, compteur et lien du flux */
+.fh_nouveautes_actif .leaflet-polylines-pane {
+    opacity: 0.25;
+}
+#nouveautes_tete {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 6px;
+}
+#nouveautes_tete label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+}
+#nouveautes_resume {
+	font-size: 12px;
+	color: var(--ui-muted);
+	padding: 0 8px 4px;
+}
+#nouveautes_resume:empty {
+	display: none;
+}
+.nouveautes_legende {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	margin-top: 2px;
+}
+.nouveautes_legende span::before {
+	content: "";
+	display: inline-block;
+	width: 16px;
+	height: 0;
+	margin-right: 4px;
+	vertical-align: middle;
+	border-top: 3px solid;
+}
+.nv_added::before {
+	border-color: #1a9641 !important;
+}
+.nv_removed::before {
+	border-top-style: dashed !important;
+	border-color: #d7191c !important;
+}
+.nv_modified::before {
+	border-color: #f07c00 !important;
+}
+.nouveautes_limite {
+	color: #e68900;
+}
+.nouveautes_infobulle {
+	font-family: var(--ui-font);
+	font-size: 12px;
+	max-width: 360px;
+	white-space: normal;
+}
+
+/* Historique des antennes dans la fiche support (fh_nouveautes.js) */
+#d_historique {
+	font-size: 12px;
+}
+#d_historique summary {
+	cursor: pointer;
+	color: var(--ui-accent);
+	margin: 4px 0;
+}
+.h_resume,
+.h_periode {
+	color: var(--ui-muted);
+}
+.h_sous_titre {
+	font-weight: 600;
+	margin: 8px 0 2px;
+}
+.h_ant {
+	border-left: 3px solid var(--ui-line);
+	padding: 2px 0 2px 8px;
+	margin: 6px 0;
+}
+.h_absente {
+	opacity: 0.7;
+}
+.h_ant ul {
+	margin: 2px 0 0;
+	padding-left: 16px;
+}
+
 /* ---------- Bulles et contrôles Leaflet ---------- */
 
 .leaflet-popup-content-wrapper,
@@ -637,4 +726,103 @@ input[type="button"]:disabled {
 	#div_photo_large {
 		width: 100%;
 	}
+}
+
+/* Sites mobiles des supports et des extrémités de liaison (fh_mobile.js) */
+.fh_mobile {
+	margin-top: 8px;
+}
+.fh_mob_titre,
+.fh_mob_aussi {
+	font-size: 11px;
+	color: var(--ui-muted);
+	margin-bottom: 3px;
+}
+.fh_mob_chips {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px;
+}
+.fh_mob_chip {
+	display: inline-block;
+	padding: 2px 7px;
+	border-left: 3px solid;
+	border-radius: 3px;
+	background: var(--ui-sub);
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--ui-text);
+	white-space: nowrap;
+}
+.fh_mob_techs {
+	color: var(--ui-muted);
+	font-size: 11px;
+}
+/* Largeur bornée : sans elle, la bulle s'étire sur toute la ligne de texte. */
+.fh_mobile_link {
+	max-width: 340px;
+	margin: 8px auto 0;
+	padding-top: 4px;
+	border-top: 1px solid var(--ui-line);
+}
+.fh_mob_end {
+	padding: 6px 0;
+}
+.fh_mob_end + .fh_mob_end {
+	border-top: 1px dashed var(--ui-line);
+}
+.fh_mob_lieu {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--ui-text);
+}
+.fh_mob_collecte {
+	font-size: 12px;
+	color: var(--ui-text);
+	margin: 2px 0 6px;
+}
+
+/* Résumé de l'analyse radio sous le profil (fh_fresnel.js) */
+.fh_profil_resume {
+	padding: 8px 12px 10px;
+	background: var(--ui-panel);
+	font-family: var(--ui-font);
+	color: var(--ui-text);
+}
+.fh_profil_resume:empty,
+.elevation-collapsed .fh_profil_resume {
+	display: none;
+}
+.fh_profil_grille {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 22px;
+}
+.fh_profil_grille > div > span {
+	display: block;
+	font-size: 11px;
+	color: var(--ui-muted);
+}
+.fh_profil_grille b {
+	font-size: 14px;
+	font-weight: 600;
+}
+.fh_profil_grille small {
+	font-weight: 400;
+	color: var(--ui-muted);
+}
+.fh_profil_verdict {
+	margin-left: auto;
+	padding: 3px 10px;
+	border-radius: 999px;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+}
+.fh_profil_note {
+	margin-top: 6px;
+	font-size: 11px;
+	color: var(--ui-muted);
 }

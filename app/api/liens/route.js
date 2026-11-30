@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { linksToGeoJson } from "../../../src/lib/linksGeoJson.js";
 import { queryLinks } from "../../../src/lib/linksQuery.js";
 import { floatOrNull, intOrNull, intSet, monthParam } from "../../../src/lib/requestParams.js";
 import { getSnapshot } from "../../../src/services/snapshotStore.js";
@@ -29,6 +30,16 @@ export async function GET(request) {
         limit: intOrNull(q.get("limit")) ?? 0,
         zoom: intOrNull(q.get("zoom")),
         bounds,
+        mobileOnly: q.get("site_mobile") === "1",
     });
+    // Export des liaisons affichées, mêmes filtres et même limitation que la carte.
+    if (q.get("format") === "geojson") {
+        return new NextResponse(JSON.stringify(linksToGeoJson(result.liens, snapshot)), {
+            headers: {
+                "Content-Type": "application/geo+json; charset=utf-8",
+                "Content-Disposition": `attachment; filename="carte-fh-${snapshot.month}.geojson"`,
+            },
+        });
+    }
     return NextResponse.json({ ...result, ind_req: req, ex_time: Math.round(performance.now() - t0) });
 }
