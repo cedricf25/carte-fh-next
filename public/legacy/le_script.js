@@ -540,6 +540,23 @@ function maj_url(){
 	history.replaceState(history.state,"","?"+p.join("&"));
 }
 
+// Ajout : bouton « Copier le lien » du panneau (la barre d'adresse est souvent
+// masquée sur téléphone). Sans presse-papiers, le lien est proposé à copier à la main.
+function copier_lien(){
+	maj_url();
+	var bouton=document.getElementById("copier_lien");
+	var url=window.location.href;
+	var fait=function(){
+		bouton.classList.add("copie");
+		setTimeout(function(){bouton.classList.remove("copie");},1500);
+	};
+	if(navigator.clipboard && window.isSecureContext){
+		navigator.clipboard.writeText(url).then(fait,function(){prompt("Lien de cette vue :",url);});
+	}else{
+		prompt("Lien de cette vue :",url);
+	}
+}
+
 function ajax(){
 	document.getElementById("aff_restreint").innerHTML = "Chargement...";
 	document.getElementById("aff_restreint").style.color = "#e68900";
@@ -911,7 +928,7 @@ function build_popup_mark_s_2(marker,isopen){
 		la_div_ant.style.minWidth="160px";
 		la_div_support.style.width="200px";
 		la_div_no_support.style.width="180px";
-		la_div_ant.style.maxHeight=String(parseInt(document.documentElement.clientHeight*0.5))+"px";
+		la_div_ant.style.maxHeight=String(Math.max(120,parseInt(document.documentElement.clientHeight*0.5)-240))+"px"; // modifié (clientHeight*0.5) : la bulle entière tient au-dessus ou au-dessous du support, sans passer sous la barre de recherche
 		img_photo.url_cat=s_result.url_cat_photo;
 		if(img_photo.sup_id==s_result.no_sup){
 			display_photo(marker);
@@ -932,7 +949,7 @@ function build_popup_mark_s_2(marker,isopen){
 		la_div_ant.style.minWidth="";
 		la_div_support.style.width="100%";
 		la_div_no_support.style.width="100%";
-		la_div_ant.style.maxHeight=String(parseInt(document.documentElement.clientHeight*0.5))+"px";
+		la_div_ant.style.maxHeight=String(Math.max(120,parseInt(document.documentElement.clientHeight*0.5)-240))+"px"; // modifié (clientHeight*0.5) : la bulle entière tient au-dessus ou au-dessous du support, sans passer sous la barre de recherche
 		img_photo.url_cat=null;
 	}
 	
@@ -1460,87 +1477,88 @@ function click_autres_ope(){
 	ajax()
 }
 
+// Modifié dans toutes les fonctions toggle_* : chevrons ▸ / ▾ au lieu de + / –.
 function toggle_autres_ope(){
 	if(document.getElementById("tab_autres_ope").style.display=="table"){
 		document.getElementById("tab_autres_ope").style.display="none";
 		document.getElementById("shortcut_autres_ope").style.display="none";
-		document.getElementById("toggle_autres_op").innerHTML="+"
+		document.getElementById("toggle_autres_op").innerHTML="▸"
 	}else{
 		document.getElementById("tab_autres_ope").style.display="table";
 		document.getElementById("shortcut_autres_ope").style.display="table";
-		document.getElementById("toggle_autres_op").innerHTML="–"
+		document.getElementById("toggle_autres_op").innerHTML="▾"
 	}
 }
 function toggle_filtres(){
 	if(document.getElementById("shortcut_bandes").style.display=="table"){
 		document.getElementById("tab_bandes").style.display="none";
-		document.getElementById("toggle_filtres_bandes").innerHTML="+"
+		document.getElementById("toggle_filtres_bandes").innerHTML="▸"
 		document.getElementById("tab_prop_sup").style.display="none";
 		document.getElementById("tab_prop_sup2").style.display="none";
-		document.getElementById("toggle_filtres_prop_sup").innerHTML="+"
+		document.getElementById("toggle_filtres_prop_sup").innerHTML="▸"
 		document.getElementById("tab_nat_sup").style.display="none";
 		document.getElementById("tab_nat_sup2").style.display="none";
-		document.getElementById("toggle_filtres_nat_sup").innerHTML="+"
+		document.getElementById("toggle_filtres_nat_sup").innerHTML="▸"
 		document.getElementById("shortcut_bandes").style.display="none";
 		document.getElementById("shortcut_prop_sup").style.display="none";
 		document.getElementById("shortcut_nat_sup").style.display="none";
 		document.getElementById("tab_status").style.display="none";
-		document.getElementById("toggle_filtres").innerHTML="+"
+		document.getElementById("toggle_filtres").innerHTML="▸"
 	}else{
 		document.getElementById("shortcut_bandes").style.display="table";
 		document.getElementById("shortcut_prop_sup").style.display="table";
 		document.getElementById("shortcut_nat_sup").style.display="table";
 		document.getElementById("tab_status").style.display="table";
-		document.getElementById("toggle_filtres").innerHTML="–"
+		document.getElementById("toggle_filtres").innerHTML="▾"
 	}
 }
 function toggle_filtres_bandes(){
 	if(document.getElementById("tab_bandes").style.display=="table"){
 		document.getElementById("tab_bandes").style.display="none";
-		document.getElementById("toggle_filtres_bandes").innerHTML="+"
+		document.getElementById("toggle_filtres_bandes").innerHTML="▸"
 	}else{
 		document.getElementById("tab_bandes").style.display="table";
-		document.getElementById("toggle_filtres_bandes").innerHTML="–"
+		document.getElementById("toggle_filtres_bandes").innerHTML="▾"
 	}
 }
 function toggle_filtres_prop_sup(){
 	if(document.getElementById("tab_prop_sup").style.display=="table"){
 		document.getElementById("tab_prop_sup").style.display="none";
 		document.getElementById("tab_prop_sup2").style.display="none";
-		document.getElementById("toggle_filtres_prop_sup").innerHTML="+"
+		document.getElementById("toggle_filtres_prop_sup").innerHTML="▸"
 	}else{
 		document.getElementById("tab_prop_sup").style.display="table";
 		document.getElementById("tab_prop_sup2").style.display="table";
-		document.getElementById("toggle_filtres_prop_sup").innerHTML="–"
+		document.getElementById("toggle_filtres_prop_sup").innerHTML="▾"
 	}
 }
 function toggle_filtres_nat_sup(){
 	if(document.getElementById("tab_nat_sup").style.display=="table"){
 		document.getElementById("tab_nat_sup").style.display="none";
 		document.getElementById("tab_nat_sup2").style.display="none";
-		document.getElementById("toggle_filtres_nat_sup").innerHTML="+"
+		document.getElementById("toggle_filtres_nat_sup").innerHTML="▸"
 	}else{
 		document.getElementById("tab_nat_sup").style.display="table";
 		document.getElementById("tab_nat_sup2").style.display="table";
-		document.getElementById("toggle_filtres_nat_sup").innerHTML="–"
+		document.getElementById("toggle_filtres_nat_sup").innerHTML="▾"
 	}
 }
 function toggle_lim_aff(){
 	if(!(document.getElementById("tab_lim_aff").style.display=="none")){
 		document.getElementById("tab_lim_aff").style.display="none";
-		document.getElementById("toggle_lim_aff").innerHTML="+"
+		document.getElementById("toggle_lim_aff").innerHTML="▸"
 	}else{
 		document.getElementById("tab_lim_aff").style.display="table";
-		document.getElementById("toggle_lim_aff").innerHTML="–"
+		document.getElementById("toggle_lim_aff").innerHTML="▾"
 	}
 }
 function toggle_search(){
 	if(document.getElementById("tab_search").style.display=="table"){
 		document.getElementById("tab_search").style.display="none";
-		document.getElementById("toggle_search").innerHTML="+"
+		document.getElementById("toggle_search").innerHTML="▸"
 	}else{
 		document.getElementById("tab_search").style.display="table";
-		document.getElementById("toggle_search").innerHTML="–"
+		document.getElementById("toggle_search").innerHTML="▾"
 	}
 }
 

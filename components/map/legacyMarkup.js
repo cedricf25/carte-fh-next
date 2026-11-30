@@ -24,6 +24,8 @@ const ICONS = {
     info: icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
     locate: icon('<path d="M3 11l18-8-8 18-2-8z"/>'),
     collapse: icon('<path d="m18 15-6-6-6 6"/>'),
+    share: icon('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'),
+    check: icon('<path d="M20 6 9 17l-5-5"/>'),
 };
 
 const CREDITS = `<div style="text-align:center"><h3>Carte des Faisceaux Hertziens</h3><a style="display:inline-block" rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/"><img alt="Licence Creative Commons" style="border-width:0" src="/legacy/88x31.png" /></a></div>
@@ -68,6 +70,7 @@ export function legacyMarkup({ props, natures, date }) {
 		<div id="controle_left">
 			<div id="panel_head">
 				<span id="panel_titre" class="clickable" onclick="document.getElementById('controle_left').classList.toggle('replie')">Faisceaux hertziens</span>
+				<button type="button" class="bouton_icone" id="copier_lien" onclick="copier_lien()" title="Copier le lien de cette vue">${ICONS.share}${ICONS.check}</button>
 				<button type="button" class="bouton_icone" id="info" onclick="affichage_credits();" title="À propos">${ICONS.info}</button>
 				<button type="button" class="bouton_icone" id="panel_replier" onclick="document.getElementById('controle_left').classList.toggle('replie')" title="Replier le panneau">${ICONS.collapse}</button>
 			</div>
@@ -97,7 +100,7 @@ export function legacyMarkup({ props, natures, date }) {
 						<td class="check_cell"><input type="checkbox" id="check_op_autres" onclick="click_autres_ope()" checked></td>
 						<td class="clickable color_cell" onclick="toggle_autres_ope()"><table class="tab_col" cellpadding="5"><tr><td id="leg_autres"></td></tr></table></td>
 						<td class="clickable" onclick="toggle_autres_ope()">Autres</td>
-						<td class="toggle" id="toggle_autres_op" onclick="toggle_autres_ope()">+</td>
+						<td class="toggle" id="toggle_autres_op" onclick="toggle_autres_ope()">▸</td>
 					</tr>
 				</table>
 				<table class="tab_col tab_cache tab_niv2" id="shortcut_autres_ope">
@@ -112,7 +115,7 @@ export function legacyMarkup({ props, natures, date }) {
 				<table class="tab_col">
 					<tr class="clickable" onclick="toggle_filtres()">
 						<td class="ligne_plus">Filtrage</td>
-						<td class="toggle" id="toggle_filtres">+</td>
+						<td class="toggle" id="toggle_filtres">▸</td>
 					</tr>
 				</table>
 				<table class="tab_col tab_cache tab_niv2" id="tab_status">
@@ -144,7 +147,7 @@ export function legacyMarkup({ props, natures, date }) {
 				<table class="tab_col tab_cache tab_niv2" id="shortcut_bandes">
 					<tr class="clickable" onclick="toggle_filtres_bandes()">
 						<td class="ligne_plus">Bandes de fréquences</td>
-						<td class="toggle" id="toggle_filtres_bandes">+</td>
+						<td class="toggle" id="toggle_filtres_bandes">▸</td>
 					</tr>
 				</table>
 				<table class="tab_col tab_cache tab_niv3" id="tab_bandes">
@@ -155,7 +158,7 @@ export function legacyMarkup({ props, natures, date }) {
 				<table class="tab_col tab_cache tab_niv2" id="shortcut_prop_sup">
 					<tr class="clickable" onclick="toggle_filtres_prop_sup()">
 						<td class="ligne_plus">Propriétaires des supports</td>
-						<td class="toggle" id="toggle_filtres_prop_sup">+</td>
+						<td class="toggle" id="toggle_filtres_prop_sup">▸</td>
 					</tr>
 				</table>
 				<table class="tab_col tab_cache tab_niv3" id="tab_prop_sup">
@@ -168,7 +171,7 @@ export function legacyMarkup({ props, natures, date }) {
 				<table class="tab_col tab_cache tab_niv2" id="shortcut_nat_sup">
 					<tr class="clickable" onclick="toggle_filtres_nat_sup()">
 						<td class="ligne_plus">Nature des supports</td>
-						<td class="toggle" id="toggle_filtres_nat_sup">+</td>
+						<td class="toggle" id="toggle_filtres_nat_sup">▸</td>
 					</tr>
 				</table>
 				<table class="tab_col tab_cache tab_niv3" id="tab_nat_sup">
@@ -183,7 +186,7 @@ export function legacyMarkup({ props, natures, date }) {
 				<table class="tab_col">
 					<tr class="clickable" onclick="toggle_lim_aff()">
 						<td class="ligne_plus">Affichage</td>
-						<td class="toggle" id="toggle_lim_aff">+</td>
+						<td class="toggle" id="toggle_lim_aff">▸</td>
 					</tr>
 				</table>
 				<table class="tab_col tab_niv2" id="tab_lim_aff" style="display:none">

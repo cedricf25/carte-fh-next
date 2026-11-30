@@ -176,6 +176,18 @@ input[type="button"]:disabled {
 	cursor: default;
 }
 
+/* Copier le lien : l'icône de partage laisse place à une coche une fois copié */
+#copier_lien svg:last-child,
+#copier_lien.copie svg:first-child {
+	display: none;
+}
+#copier_lien.copie svg:last-child {
+	display: block;
+}
+#copier_lien.copie {
+	color: #16a34a;
+}
+
 /* ---------- Sections du panneau ---------- */
 
 /* Zone : ligne cliquable qui ouvre la liste des zones */

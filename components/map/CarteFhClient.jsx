@@ -64,6 +64,13 @@ export function CarteFhClient({ markup, config, init }) {
             else window.build_interface(fit, init.zone);
             if (init.view) window.map.setView(init.view.slice(0, 2), init.view[2]);
             if (init.noSupInit) window.recherche_sup(init.noSupInit);
+
+            // Sur téléphone, le tiroir se replie dès que la carte bouge (choix de zone,
+            // recherche, déplacement) : il cacherait sinon ce qu'on vient de demander.
+            const phone = window.matchMedia("(max-width: 767px)");
+            window.map.on("movestart", () => {
+                if (phone.matches) document.getElementById("controle_left").classList.add("replie");
+            });
         })().catch((err) => console.error(err));
     }, [config, init]);
 
