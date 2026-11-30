@@ -256,6 +256,19 @@ async function download(url, file) {
     if (buffer.toString("latin1") !== "PK") throw new Error(`${url} : pas une archive zip (ressource disparue ?)`);
 }
 
+// Février 2018 : l'archive publiée contient les tables de référence et, à côté,
+// une seconde archive qui porte les données. On importe alors celle-ci.
+async function unnest(zipPath, tmp) {
+    const dir = await unzipper.Open.file(zipPath);
+    if (dir.files.some((f) => path.basename(f.path).toUpperCase() === "SUP_EMETTEUR.TXT")) return zipPath;
+    const inner = dir.files.filter((f) => /\.zip$/i.test(f.path));
+    if (inner.length !== 1) return zipPath;
+    const innerPath = path.join(tmp, "data-inner.zip");
+    await pipeline(inner[0].stream(), createWriteStream(innerPath));
+    log(`Données lues dans l'archive incluse ${path.basename(inner[0].path)}`);
+    return innerPath;
+}
+
 // Télécharge et importe un export publié sur data.gouv.fr. Les archives passent
 // par un dossier temporaire de DATA_DIR, supprimé dans tous les cas.
 async function importPublished(exp, { force }) {
@@ -272,16 +285,26 @@ async function importPublished(exp, { force }) {
         log(`Téléchargement de l'export du ${exp.date}…`);
         await download(exp.dataUrl, dataZip);
         await download(exp.refUrl, refZip);
-        await importArchives(dataZip, refZip, exp);
+        await importArchives(await unnest(dataZip, tmp), refZip, exp);
     } finally {
         await rm(tmp, { recursive: true, force: true });
     }
 }
 
+// L'API de data.gouv.fr dépasse parfois 30 s (quatre mois en échec le 30/11/2026) :
+// délai plus long et trois essais.
 async function publishedExports() {
-    const res = await fetch(DATASET_API, { signal: AbortSignal.timeout(30000) });
-    if (!res.ok) throw new Error(`API data.gouv.fr : HTTP ${res.status}`);
-    return listExports((await res.json()).resources);
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const res = await fetch(DATASET_API, { signal: AbortSignal.timeout(120000) });
+            if (!res.ok) throw new Error(`API data.gouv.fr : HTTP ${res.status}`);
+            return listExports((await res.json()).resources);
+        } catch (err) {
+            if (attempt >= 3) throw err;
+            log(`API data.gouv.fr : ${err.message}, nouvel essai dans 30 s`);
+            await new Promise((r) => setTimeout(r, 30000));
+        }
+    }
 }
 
 async function main(args) {
