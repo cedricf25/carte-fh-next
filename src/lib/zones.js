@@ -1,6 +1,6 @@
-// Emprises des zones du sélecteur, reprises de public/legacy/ope_zones.js
-// (liste_ope_zones) : le serveur s'en sert pour dire au client quels exploitants
-// ont des antennes dans chaque zone. À garder alignées avec ce fichier.
+// Emprises des zones du sélecteur (liste_ope_zones de l'original). Le serveur s'en sert
+// pour dire au client quels exploitants ont des antennes dans chaque zone, le client
+// pour basculer de zone quand la carte n'en montre plus qu'une.
 export const ZONE_BOUNDS = {
     fr_metro: [[41, -5.7], [51.5, 10]],
     fr_971: [[15.78, -61.9], [16.54, -60.9]],
@@ -16,6 +16,14 @@ export const ZONE_BOUNDS = {
 };
 
 const inBounds = ([[s, w], [n, e]], lat, lon) => lat >= s && lat <= n && lon >= w && lon <= e;
+
+const overlaps = ([[s, w], [n, e]], b) => !(w > b.east || e < b.west || s > b.north || n < b.south);
+
+/** La zone visible si la vue { south, west, north, east } n'en recouvre qu'une, sinon null. */
+export function zoneAt(view) {
+    const hits = Object.keys(ZONE_BOUNDS).filter((z) => overlaps(ZONE_BOUNDS[z], view));
+    return hits.length === 1 ? hits[0] : null;
+}
 
 /** { zone: [ADM_ID, …] } : exploitants ayant au moins une antenne FH dans la zone. */
 export function operatorsByZone(snapshot) {

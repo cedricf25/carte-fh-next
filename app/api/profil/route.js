@@ -77,7 +77,6 @@ export async function GET(request) {
     const freqGhz = bounded(q.get("freq"), 0.01, 300);
     const coords = await elevationLine(pts[0], pts[1]);
     if (!coords) return NextResponse.json({});
-    // L'original doublait le premier et le dernier point : le client les retire.
     return NextResponse.json({
         elevation: feature(
             {
@@ -88,7 +87,7 @@ export async function GET(request) {
                 freq_ghz: freqGhz,
                 analysis: analyze(coords, h1, h2, freqGhz, k),
             },
-            [coords[0], ...coords, coords.at(-1)],
+            coords,
         ),
     });
 }

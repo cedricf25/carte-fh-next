@@ -1,5 +1,8 @@
+import Link from "next/link";
 import "./stats.css";
 import { Legend, MAX_GAP, TimeChart } from "../../components/stats/TimeChart";
+import { Card as UiCard, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../components/ui/table";
 import { fmtDelta, fmtInt, fmtKm, fmtMonth, fmtMonthLong, fmtPct, fromMonth } from "../../components/stats/format.js";
 import { listMonths } from "../../src/services/snapshotStore.js";
 import { getStatsSeries } from "../../src/services/statsStore.js";
@@ -19,11 +22,15 @@ const TABLE_ROWS = 15;
 
 function Card({ title, subtitle, children, className = "" }) {
     return (
-        <section className={`rounded-xl border border-solid border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5 ${className}`}>
-            <h2 className="m-0 text-base font-semibold">{title}</h2>
-            {subtitle && <p className="m-0 mt-0.5 text-sm text-[var(--ink-2)]">{subtitle}</p>}
-            <div className="mt-4">{children}</div>
-        </section>
+        <UiCard className={`gap-4 shadow-none ${className}`}>
+            <CardHeader>
+                <CardTitle>
+                    <h2>{title}</h2>
+                </CardTitle>
+                {subtitle && <CardDescription>{subtitle}</CardDescription>}
+            </CardHeader>
+            <CardContent>{children}</CardContent>
+        </UiCard>
     );
 }
 
@@ -31,41 +38,39 @@ function DataTable({ head, rows, summary = "Voir les données" }) {
     return (
         <details className="mt-3 text-sm">
             <summary>{summary}</summary>
-            <div className="mt-2 overflow-x-auto">
-                <table className="w-full text-xs">
-                    <thead>
-                        <tr>
-                            {head.map((h, i) => (
-                                <th key={h} className={i ? "text-right" : "text-left"}>
-                                    {h}
-                                </th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {rows.map((r) => (
-                            <tr key={r[0]}>
-                                {r.map((c, i) => (
-                                    <td key={i} className={i ? "text-right" : "text-left"}>
-                                        {c}
-                                    </td>
-                                ))}
-                            </tr>
+            <Table className="mt-2 text-xs tabular-nums">
+                <TableHeader>
+                    <TableRow>
+                        {head.map((h, i) => (
+                            <TableHead key={h} className={i ? "text-right" : "text-left"}>
+                                {h}
+                            </TableHead>
                         ))}
-                    </tbody>
-                </table>
-            </div>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {rows.map((r) => (
+                        <TableRow key={r[0]}>
+                            {r.map((c, i) => (
+                                <TableCell key={i} className={i ? "text-right" : "text-left"}>
+                                    {c}
+                                </TableCell>
+                            ))}
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
         </details>
     );
 }
 
 function StatTile({ label, value, delta, since }) {
     return (
-        <div className="rounded-xl border border-solid border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-            <div className="text-xs text-[var(--ink-2)]">{label}</div>
-            <div className="mt-1 text-2xl font-semibold">{value}</div>
-            {since && <div className="mt-0.5 text-xs text-[var(--muted)]">{delta === "=" ? `Stable depuis ${since}` : `${delta} depuis ${since}`}</div>}
-        </div>
+        <UiCard className="gap-1 px-4 py-3 shadow-none">
+            <div className="text-xs text-muted-foreground">{label}</div>
+            <div className="text-2xl font-semibold tabular-nums">{value}</div>
+            {since && <div className="text-xs text-[var(--faint)]">{delta === "=" ? `Stable depuis ${since}` : `${delta} depuis ${since}`}</div>}
+        </UiCard>
     );
 }
 
@@ -123,53 +128,49 @@ function OperatorTable({ latest, previous, colors }) {
     const prevLinks = new Map(previous?.operators.map((o) => [o.id, o.links]) ?? []);
     const ops = latest.operators.filter((o) => o.links > 0 || o.unpaired > 0);
     const row = (o) => (
-        <tr key={o.id}>
-            <td className="text-left">
+        <TableRow key={o.id}>
+            <TableCell className="text-left">
                 <span className="inline-flex items-center gap-2">
                     <span className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: colors.get(o.id) ?? "transparent" }} />
                     {o.name}
                 </span>
-            </td>
-            <td className="text-right">{fmtInt(o.links)}</td>
-            <td className="text-right">{fmtPct(latest.links ? o.links / latest.links : null)}</td>
-            {previous && <td className="text-right text-[var(--ink-2)]">{fmtDelta(o.links - (prevLinks.get(o.id) ?? 0))}</td>}
-            <td className="text-right">{fmtInt(o.km)}</td>
-            <td className="text-right">{fmtKm(o.meanKm)}</td>
-            <td className="text-right">{fmtPct(o.links ? o.active / o.links : null, 0)}</td>
-            <td className="text-right">{fmtInt(o.unpaired)}</td>
-        </tr>
+            </TableCell>
+            <TableCell className="text-right">{fmtInt(o.links)}</TableCell>
+            <TableCell className="text-right">{fmtPct(latest.links ? o.links / latest.links : null)}</TableCell>
+            {previous && <TableCell className="text-right text-[var(--ink-2)]">{fmtDelta(o.links - (prevLinks.get(o.id) ?? 0))}</TableCell>}
+            <TableCell className="text-right">{fmtInt(o.km)}</TableCell>
+            <TableCell className="text-right">{fmtKm(o.meanKm)}</TableCell>
+            <TableCell className="text-right">{fmtPct(o.links ? o.active / o.links : null, 0)}</TableCell>
+            <TableCell className="text-right">{fmtInt(o.unpaired)}</TableCell>
+        </TableRow>
     );
     const head = (
-        <thead>
-            <tr>
-                <th className="text-left">Exploitant</th>
-                <th className="text-right">Liaisons</th>
-                <th className="text-right">Part</th>
-                {previous && <th className="text-right">{`Depuis ${fmtMonth(previous.month)}`}</th>}
-                <th className="text-right">Km cumulés</th>
-                <th className="text-right">Bond moyen</th>
-                <th className="text-right">Actives</th>
-                <th className="text-right">Sans vis-à-vis</th>
-            </tr>
-        </thead>
+        <TableHeader>
+            <TableRow>
+                <TableHead className="text-left">Exploitant</TableHead>
+                <TableHead className="text-right">Liaisons</TableHead>
+                <TableHead className="text-right">Part</TableHead>
+                {previous && <TableHead className="text-right">{`Depuis ${fmtMonth(previous.month)}`}</TableHead>}
+                <TableHead className="text-right">Km cumulés</TableHead>
+                <TableHead className="text-right">Bond moyen</TableHead>
+                <TableHead className="text-right">Actives</TableHead>
+                <TableHead className="text-right">Sans vis-à-vis</TableHead>
+            </TableRow>
+        </TableHeader>
     );
     return (
         <>
-            <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                    {head}
-                    <tbody>{ops.slice(0, TABLE_ROWS).map(row)}</tbody>
-                </table>
-            </div>
+            <Table className="tabular-nums">
+                {head}
+                <TableBody>{ops.slice(0, TABLE_ROWS).map(row)}</TableBody>
+            </Table>
             {ops.length > TABLE_ROWS && (
                 <details className="mt-3 text-sm">
                     <summary>{`Afficher les ${ops.length - TABLE_ROWS} autres exploitants`}</summary>
-                    <div className="mt-2 overflow-x-auto">
-                        <table className="w-full text-sm">
-                            {head}
-                            <tbody>{ops.slice(TABLE_ROWS).map(row)}</tbody>
-                        </table>
-                    </div>
+                    <Table className="mt-2 tabular-nums">
+                        {head}
+                        <TableBody>{ops.slice(TABLE_ROWS).map(row)}</TableBody>
+                    </Table>
                 </details>
             )}
         </>
@@ -216,7 +217,7 @@ export default async function StatsPage() {
                     <StatTile label="Longueur moyenne d'un bond" value={fmtKm(latest.meanKm)} delta={fmtDelta(latest.meanKm - previous?.meanKm, fmtKm)} since={since} />
                     <StatTile label="Liaisons en service" value={fmtPct(latest.activeShare)} />
                 </div>
-                <p className="m-0 text-xs text-[var(--muted)]">
+                <p className="m-0 text-xs text-[var(--faint)]">
                     {`${fmtInt(latest.antennas)} antennes FH, dont ${fmtInt(latest.unpaired)} sans vis-à-vis ; ${fmtInt(latest.totalKm)} km de bonds cumulés (export du ${new Date(latest.date).toLocaleDateString("fr-FR", { timeZone: "UTC" })}).`}
                 </p>
 
@@ -298,11 +299,9 @@ export default async function StatsPage() {
         <div className="stats-root min-h-screen">
             <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
                 <header className="flex flex-col gap-3">
-                    {/* Lien classique et non <Link> : la carte charge ses scripts d'origine une fois par page. */}
-                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-                    <a href="/" className="w-fit text-sm text-[var(--ink-2)] no-underline hover:underline">
+                    <Link href="/" className="w-fit text-sm text-[var(--ink-2)] no-underline hover:underline">
                         ← Retour à la carte
-                    </a>
+                    </Link>
                     <div>
                         <h1 className="m-0 text-2xl font-semibold sm:text-3xl">Statistiques des faisceaux hertziens</h1>
                         {latest && (
@@ -315,7 +314,7 @@ export default async function StatsPage() {
                     </div>
                 </header>
                 {body}
-                <footer className="flex flex-col gap-1 text-xs text-[var(--muted)]">
+                <footer className="flex flex-col gap-1 text-xs text-[var(--faint)]">
                     <p className="m-0">
                         L&apos;ANFR ne publie que des antennes : une liaison est reconstituée en appariant deux antennes d&apos;un même exploitant qui
                         pointent l&apos;une vers l&apos;autre. Une liaison déclarée dans plusieurs bandes est comptée dans la plus haute.

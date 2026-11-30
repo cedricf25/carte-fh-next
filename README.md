@@ -3,7 +3,8 @@
 Fork de la [Carte des Faisceaux Hertziens](https://carte-fh.lafibre.info/) de
 [@buchanan_](https://twitter.com/buchanan_) (code d'origine :
 [buchanan-fh/carte-fh](https://github.com/buchanan-fh/carte-fh), PHP, 2015-2018),
-porté sur Next.js. Licence CC BY-SA 4.0, comme l'original.
+porté sur Next.js, interface réécrite en React avec shadcn/ui et Leaflet 1.9.
+Licence CC BY-SA 4.0, comme l'original.
 
 La carte affiche les liaisons FH déclarées à l'ANFR, par exploitant, bande et
 statut, avec la fiche de chaque support et le profil altimétrique des bonds.
@@ -79,9 +80,8 @@ avant cet ajout n'ont pas le champ : ni ligne ni mention, et le filtre n'y montr
 
 ## Réseau connexe, vis-à-vis probables, export GeoJSON
 
-Ajouts côté client dans `public/legacy/fh_reseau.js` (et `fh_reseau.css`), qui
-enveloppe les fonctions `build_popup_link`, `build_detail_2` et `change_date` du
-script d'origine plutôt que de les modifier.
+Côté client : `components/map/Network.jsx` (réseau connexe) et `Popups.jsx`
+(vis-à-vis probables) ; l'export GeoJSON est un lien du panneau (`ControlPanel.jsx`).
 
 - **Réseau connexe** (bouton dans la bulle d'une liaison et dans la fiche support,
   par exploitant) : surligne les liaisons appariées de l'exploitant reliées de
