@@ -16,12 +16,12 @@ export async function GET(request) {
         withAntennas: q.get("liste_ant") === "1",
     };
 
-    // Comme l'original : le mois demandé d'abord, puis les autres du plus proche
-    // au plus lointain, pour proposer de changer de date.
+    // Le mois demandé, puis le plus récent pour proposer de changer de date.
+    // L'original parcourait tous les mois de proche en proche ; avec l'historique
+    // complet (plus de 130 instantanés), une recherche infructueuse les chargerait tous.
     const months = await listMonths();
     const wanted = monthParam(q.get("date")) || months.at(-1);
-    const order = [...months].sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || b - a);
-    for (const month of order) {
+    for (const month of new Set([wanted, months.at(-1)])) {
         const detail = supportDetail(await getSnapshot(month), supId, options);
         if (detail) return NextResponse.json(detail);
     }

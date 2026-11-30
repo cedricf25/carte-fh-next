@@ -2,14 +2,15 @@
 //
 //   npm run import:anfr -- <AAAAMMJJ-export-etalab-data.zip> <AAAAMMJJ-export-etalab-ref.zip>
 //   npm run import:anfr -- --latest          dernier export publié, s'il n'est pas déjà importé
-//   npm run import:anfr -- --month AAAAMM    export d'un mois donné (rattrapage de l'historique)
+//   npm run import:anfr -- --month AAAAMM    export d'un mois donné
+//   npm run import:anfr -- --all             tous les mois publiés depuis 2015 qui manquent
 //
 // Écrit `<DATA_DIR>/anfr/<AAAAMM>.json.gz` (DATA_DIR vaut ./data par défaut). Chaque
 // mois importé reste disponible dans le sélecteur de date de la carte.
 // Les fichiers sont lus en flux : SUP_BANDE pèse à lui seul 200 Mo.
 
 import { createWriteStream, existsSync, mkdirSync } from "node:fs";
-import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, open, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline";
 import { pipeline } from "node:stream/promises";
@@ -17,7 +18,7 @@ import { Readable } from "node:stream";
 import { createGzip, gunzipSync } from "node:zlib";
 import unzipper from "unzipper";
 import { dmsToDecimal, parseDate, parseNumber, splitLine, systemCode } from "../src/lib/anfrParse.js";
-import { ALLOWED_PREFIX, DATASET_API, exportStamp, listExports } from "../src/lib/anfrExports.js";
+import { ALLOWED_PREFIX, DATASET_API, exportMonth, listExports } from "../src/lib/anfrExports.js";
 import { bandMask } from "../src/lib/fhBands.js";
 import { buildSnapshot } from "../src/lib/anfrSnapshot.js";
 
@@ -27,25 +28,56 @@ const outDir = path.join(dataDir, "anfr");
 const t0 = Date.now();
 const log = (msg) => console.log(`[${((Date.now() - t0) / 1000).toFixed(1)} s] ${msg}`);
 
-async function* lines(zipPath, name) {
+// Lignes d'une table, lues par nom de colonne : l'ordre et la présence des colonnes
+// ont varié depuis 2015 (pas de SUP_ID dans SUP_ANTENNE ni de date de mise en
+// service dans SUP_EMETTEUR avant 2019, `Dte_En_Service` en casse mixte…).
+async function* rows(zipPath, name) {
     const dir = await unzipper.Open.file(zipPath);
-    const entry = dir.files.find((f) => f.path === name);
-    if (!entry) throw new Error(`${name} absent de ${zipPath}`);
+    const entry = dir.files.find((f) => path.basename(f.path).toUpperCase() === name.toUpperCase());
+    if (!entry) throw new Error(`${name} absent de ${path.basename(zipPath)}`);
     const stream = entry.stream();
     stream.setEncoding("latin1");
-    let first = true;
+    let index = null;
     for await (const line of readline.createInterface({ input: stream, crlfDelay: Infinity })) {
-        if (first) {
-            first = false;
+        if (!line) continue;
+        const cells = splitLine(line);
+        if (!index) {
+            index = Object.fromEntries(cells.map((h, i) => [h.trim().toUpperCase(), i]));
             continue;
         }
-        if (line) yield splitLine(line);
+        yield (column) => {
+            const i = index[column];
+            return i === undefined ? undefined : (cells[i] ?? "").trim();
+        };
     }
 }
 
-async function readRef(refZip, name) {
+async function hasColumn(zipPath, name, column) {
+    const dir = await unzipper.Open.file(zipPath);
+    const entry = dir.files.find((f) => path.basename(f.path).toUpperCase() === name.toUpperCase());
+    if (!entry) return false;
+    const stream = entry.stream();
+    stream.setEncoding("latin1");
+    for await (const line of readline.createInterface({ input: stream, crlfDelay: Infinity })) {
+        stream.destroy();
+        return splitLine(line).some((h) => h.trim().toUpperCase() === column);
+    }
+    return false;
+}
+
+// Identifiant numérique normalisé : les exports de 2015 écrivent `2,00` pour 2.
+function idOf(value) {
+    const n = parseNumber(value);
+    return n === null ? null : String(Math.trunc(n));
+}
+
+// Tables de référence : identifiant en première colonne, libellé en seconde.
+async function readRef(refZip, name, idColumn, labelColumn) {
     const map = {};
-    for await (const [id, label] of lines(refZip, name)) map[id] = label;
+    for await (const get of rows(refZip, name)) {
+        const id = idOf(get(idColumn));
+        if (id !== null) map[id] = get(labelColumn);
+    }
     return map;
 }
 
@@ -64,17 +96,23 @@ async function loadCommunes() {
     return out;
 }
 
-async function importArchives(dataZip, refZip, stamp) {
-    const { month, date } = exportStamp(stamp);
+async function importArchives(dataZip, refZip, { month, date }) {
     log(`Import de l'export du ${date}`);
     mkdirSync(outDir, { recursive: true });
 
     // 1. Émetteurs FH : ils décident de tout ce qu'on garde ensuite.
     const emitters = new Map();
-    for await (const [emrId, systeme, sta, aer, service] of lines(dataZip, "SUP_EMETTEUR.txt")) {
-        const syst = systemCode(systeme);
-        if (syst === null) continue;
-        emitters.set(Number(emrId), { sta, aer, syst, service: parseDate(service), bands: 0 });
+    for await (const get of rows(dataZip, "SUP_EMETTEUR.txt")) {
+        const syst = systemCode(get("EMR_LB_SYSTEME"));
+        const emrId = idOf(get("EMR_ID"));
+        if (syst === null || emrId === null) continue;
+        emitters.set(Number(emrId), {
+            sta: get("STA_NM_ANFR"),
+            aer: idOf(get("AER_ID")),
+            syst,
+            service: parseDate(get("EMR_DT_SERVICE")),
+            bands: 0,
+        });
     }
     log(`SUP_EMETTEUR : ${emitters.size} émetteurs FH`);
     const stationSet = new Set([...emitters.values()].map((e) => e.sta));
@@ -82,58 +120,77 @@ async function importArchives(dataZip, refZip, stamp) {
 
     // 2. Bandes de fréquences.
     let nbBands = 0;
-    for await (const [, , emrId, deb, fin, unit] of lines(dataZip, "SUP_BANDE.txt")) {
-        const e = emitters.get(Number(emrId));
+    for await (const get of rows(dataZip, "SUP_BANDE.txt")) {
+        const e = emitters.get(Number(idOf(get("EMR_ID"))));
         if (!e) continue;
-        e.bands |= bandMask(parseNumber(deb), parseNumber(fin), unit);
+        e.bands |= bandMask(parseNumber(get("BAN_NB_F_DEB")), parseNumber(get("BAN_NB_F_FIN")), get("BAN_FG_UNITE"));
         nbBands++;
     }
     log(`SUP_BANDE : ${nbBands} bandes`);
 
-    // 3. Antennes : azimut, hauteur, dimension, type, et support qui les porte.
-    const antennas = new Map();
-    for await (const [sta, aer, tae, dim, , az, h, sup] of lines(dataZip, "SUP_ANTENNE.txt")) {
-        const key = `${sta}:${aer}`;
-        if (!antennaKeys.has(key)) continue;
-        antennas.set(key, { az: parseNumber(az), h: parseNumber(h), dim: parseNumber(dim), tae: parseNumber(tae), sup: Number(sup) });
-    }
-    log(`SUP_ANTENNE : ${antennas.size} antennes`);
-
-    // 4. Exploitant de chaque station.
+    // 3. Exploitant de chaque station, et sa date de mise en service : avant 2019,
+    //    SUP_EMETTEUR n'avait pas de date propre, celle de la station en tient lieu.
     const stations = new Map();
-    for await (const [sta, adm] of lines(dataZip, "SUP_STATION.txt")) {
-        if (stationSet.has(sta)) stations.set(sta, Number(adm));
+    const stationService = new Map();
+    for await (const get of rows(dataZip, "SUP_STATION.txt")) {
+        const sta = get("STA_NM_ANFR");
+        if (!stationSet.has(sta)) continue;
+        stations.set(sta, Number(idOf(get("ADM_ID"))));
+        stationService.set(sta, parseDate(get("DTE_EN_SERVICE")));
+    }
+    if (!(await hasColumn(dataZip, "SUP_EMETTEUR.txt", "EMR_DT_SERVICE"))) {
+        for (const e of emitters.values()) e.service = stationService.get(e.sta) ?? null;
     }
     log(`SUP_STATION : ${stations.size} stations`);
 
-    // 5. Supports. Le fichier a une ligne par couple (support, station) : on ne garde
-    // qu'une fois chaque support porteur d'une antenne FH.
-    const supportIds = new Set([...antennas.values()].map((a) => a.sup));
+    // 4. Supports des stations FH. Le fichier a une ligne par couple (support,
+    //    station) ; avant 2019, une antenne n'y renvoie que par sa station.
     const supports = new Map();
-    for await (const c of lines(dataZip, "SUP_SUPPORT.txt")) {
-        const supId = Number(c[0]);
-        if (!supportIds.has(supId) || supports.has(supId)) continue;
-        const lat = dmsToDecimal(c[3], c[4], c[5], c[6]);
-        const lon = dmsToDecimal(c[7], c[8], c[9], c[10]);
+    const stationSupport = new Map();
+    for await (const get of rows(dataZip, "SUP_SUPPORT.txt")) {
+        const sta = get("STA_NM_ANFR");
+        if (!stationSet.has(sta)) continue;
+        const supId = Number(idOf(get("SUP_ID")));
+        if (!stationSupport.has(sta)) stationSupport.set(sta, supId);
+        if (supports.has(supId)) continue;
+        const lat = dmsToDecimal(get("COR_NB_DG_LAT"), get("COR_NB_MN_LAT"), get("COR_NB_SC_LAT"), get("COR_CD_NS_LAT"));
+        const lon = dmsToDecimal(get("COR_NB_DG_LON"), get("COR_NB_MN_LON"), get("COR_NB_SC_LON"), get("COR_CD_EW_LON"));
         if (lat === null || lon === null) continue;
         supports.set(supId, {
             lat: Math.round(lat * 1e6) / 1e6,
             lon: Math.round(lon * 1e6) / 1e6,
-            nat: parseNumber(c[2]) ?? 0,
-            h: parseNumber(c[11]) ?? 0,
-            tpo: parseNumber(c[12]) ?? 0,
-            adr: [c[13], c[14], c[15], c[16]].map((s) => (s || "").trim()).filter(Boolean).join(", "),
-            cp: (c[17] || "").trim(),
-            insee: (c[18] || "").trim(),
+            nat: Number(idOf(get("NAT_ID")) ?? 0),
+            h: parseNumber(get("SUP_NM_HAUT")) ?? 0,
+            tpo: Number(idOf(get("TPO_ID")) ?? 0),
+            adr: ["ADR_LB_LIEU", "ADR_LB_ADD1", "ADR_LB_ADD2", "ADR_LB_ADD3"].map(get).filter(Boolean).join(", "),
+            cp: get("ADR_NM_CP") || "",
+            insee: get("COM_CD_INSEE") || "",
         });
     }
     log(`SUP_SUPPORT : ${supports.size} supports`);
 
+    // 5. Antennes : azimut, hauteur, dimension, type, et support qui les porte.
+    const antennas = new Map();
+    for await (const get of rows(dataZip, "SUP_ANTENNE.txt")) {
+        const sta = get("STA_NM_ANFR");
+        const key = `${sta}:${idOf(get("AER_ID"))}`;
+        if (!antennaKeys.has(key)) continue;
+        const ownSupport = idOf(get("SUP_ID"));
+        antennas.set(key, {
+            az: parseNumber(get("AER_NB_AZIMUT")),
+            h: parseNumber(get("AER_NB_ALT_BAS")),
+            dim: parseNumber(get("AER_NB_DIMENSION")),
+            tae: Number(idOf(get("TAE_ID")) ?? 0),
+            sup: ownSupport !== null ? Number(ownSupport) : stationSupport.get(sta),
+        });
+    }
+    log(`SUP_ANTENNE : ${antennas.size} antennes`);
+
     const refs = {
-        exploitants: await readRef(refZip, "SUP_EXPLOITANT.txt"),
-        natures: await readRef(refZip, "SUP_NATURE.txt"),
-        proprietaires: await readRef(refZip, "SUP_PROPRIETAIRE.txt"),
-        typesAntenne: await readRef(refZip, "SUP_TYPE_ANTENNE.txt"),
+        exploitants: await readRef(refZip, "SUP_EXPLOITANT.txt", "ADM_ID", "ADM_LB_NOM"),
+        natures: await readRef(refZip, "SUP_NATURE.txt", "NAT_ID", "NAT_LB_NOM"),
+        proprietaires: await readRef(refZip, "SUP_PROPRIETAIRE.txt", "TPO_ID", "TPO_LB"),
+        typesAntenne: await readRef(refZip, "SUP_TYPE_ANTENNE.txt", "TAE_ID", "TAE_LB"),
     };
     const communes = await loadCommunes().catch((err) => {
         console.warn(`Noms de communes indisponibles (${err.message}) : le code INSEE sera affiché.`);
@@ -164,6 +221,11 @@ async function download(url, file) {
     const res = await fetch(url, { signal: AbortSignal.timeout(10 * 60 * 1000) });
     if (!res.ok) throw new Error(`${url} : HTTP ${res.status}`);
     await pipeline(Readable.fromWeb(res.body), createWriteStream(file));
+    // Certaines ressources anciennes renvoient une page « 404 » HTML avec un statut 200.
+    const fd = await open(file);
+    const { buffer } = await fd.read(Buffer.alloc(2), 0, 2, 0);
+    await fd.close();
+    if (buffer.toString("latin1") !== "PK") throw new Error(`${url} : pas une archive zip (ressource disparue ?)`);
 }
 
 // Télécharge et importe un export publié sur data.gouv.fr. Les archives passent
@@ -177,12 +239,12 @@ async function importPublished(exp, { force }) {
     mkdirSync(dataDir, { recursive: true });
     const tmp = await mkdtemp(path.join(dataDir, "download-"));
     try {
-        const dataZip = path.join(tmp, `${exp.stamp}-export-etalab-data.zip`);
-        const refZip = path.join(tmp, `${exp.stamp}-export-etalab-ref.zip`);
+        const dataZip = path.join(tmp, "data.zip");
+        const refZip = path.join(tmp, "ref.zip");
         log(`Téléchargement de l'export du ${exp.date}…`);
         await download(exp.dataUrl, dataZip);
         await download(exp.refUrl, refZip);
-        await importArchives(dataZip, refZip, exp.stamp);
+        await importArchives(dataZip, refZip, exp);
     } finally {
         await rm(tmp, { recursive: true, force: true });
     }
@@ -203,6 +265,21 @@ async function main(args) {
         if (!latest) throw new Error("Aucun export trouvé sur data.gouv.fr.");
         return importPublished(latest, { force });
     }
+    if (args.includes("--all")) {
+        // Rattrapage : tous les mois publiés, du plus ancien au plus récent. Un mois
+        // en échec (archive disparue, format illisible) n'arrête pas les suivants.
+        const failed = [];
+        for (const exp of (await publishedExports()).reverse()) {
+            try {
+                await importPublished(exp, { force });
+            } catch (err) {
+                failed.push(exp.month);
+                console.error(`${exp.month} : ${err.message}`);
+            }
+        }
+        log(failed.length ? `Terminé, ${failed.length} mois en échec : ${failed.join(" ")}` : "Terminé, aucun échec.");
+        return;
+    }
     const monthIdx = args.indexOf("--month");
     if (monthIdx !== -1) {
         const month = args[monthIdx + 1];
@@ -214,12 +291,13 @@ async function main(args) {
     const [dataZip, refZip] = positional;
     if (!dataZip || !refZip) {
         throw new Error(
-            "Usage : import-anfr.mjs <…-export-etalab-data.zip> <…-export-etalab-ref.zip> | --latest | --month AAAAMM [--force]",
+            "Usage : import-anfr.mjs <…-export-etalab-data.zip> <…-export-etalab-ref.zip> | --latest | --month AAAAMM | --all [--force]",
         );
     }
-    const stamp = /(\d{8})-export-etalab/.exec(path.basename(dataZip))?.[1];
-    if (!stamp) throw new Error("Le nom du fichier de données doit commencer par AAAAMMJJ-export-etalab.");
-    return importArchives(dataZip, refZip, stamp);
+    const m = /(\d{4})(\d{2})(\d{2})-export-etalab/.exec(path.basename(dataZip));
+    if (!m) throw new Error("Le nom du fichier de données doit commencer par AAAAMMJJ-export-etalab.");
+    const time = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    return importArchives(dataZip, refZip, { month: exportMonth(time), date: `${m[1]}-${m[2]}-${m[3]}` });
 }
 
 main(process.argv.slice(2)).catch((err) => {

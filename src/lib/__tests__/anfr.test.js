@@ -41,24 +41,43 @@ test("bandes FH selon l'unité", () => {
     assert.equal(bandMask(null, null, "G"), 1);
 });
 
-test("exports data.gouv.fr : paires complètes, plus récente d'abord, URL hors jeu ignorée", async () => {
+test("exports data.gouv.fr : un par mois, plus récent d'abord, URL hors jeu ignorée", async () => {
     const { listExports, ALLOWED_PREFIX } = await import("../anfrExports.js");
-    const r = (stamp, kind, modified = "2026-11-06T08:30:15Z", prefix = ALLOWED_PREFIX) => ({
-        url: `${prefix}20261106-083015/${stamp}-export-etalab-${kind}.zip`,
-        last_modified: modified,
-    });
+    const r = (folder, name, filesize, prefix = ALLOWED_PREFIX) => ({ url: `${prefix}${folder}/${name}`, filesize });
     const exports = listExports([
-        r("20260930", "data"),
-        r("20260930", "ref"),
-        r("20261031", "data"),
-        r("20261031", "ref"),
-        r("20261130", "data"),
-        r("20261231", "data", undefined, "https://example.com/"),
-        r("20261231", "ref", undefined, "https://example.com/"),
+        r("20261106-083007", "20261031-export-etalab-data.zip", 65e6),
+        r("20261106-083015", "20261031-export-etalab-ref.zip", 4810),
+        r("20261006-082445", "20260930-export-etalab-data.zip", 66e6),
+        r("20261006-082451", "20260930-export-etalab-ref.zip", 4805),
+        r("20261206-080000", "20261130-export-etalab-data.zip", 65e6, "https://example.com/"),
     ]);
     assert.deepEqual(
-        exports.map((e) => e.month),
-        ["202610", "202609"],
+        exports.map((e) => [e.month, e.date]),
+        [
+            ["202610", "2026-10-31"],
+            ["202609", "2026-09-30"],
+        ],
     );
-    assert.equal(exports[0].date, "2026-10-31");
+});
+
+test("exports anciens : noms variés, date JJMMAAAA, données mal nommées, référence empruntée", async () => {
+    const { listExports, ALLOWED_PREFIX } = await import("../anfrExports.js");
+    const r = (folder, name, filesize) => ({ url: `${ALLOWED_PREFIX}${folder}/${name}`, filesize });
+    const exports = listExports([
+        // début de mois : décrit le mois précédent
+        r("20150603-100818", "20150602_DATA.zip", 21.9e6),
+        r("20150603-100248", "20150602_Tables_de_reference.zip", 4102),
+        r("20180605-135826", "31052018_Export_Etalab_Data.zip", 32.2e6),
+        r("20180605-135833", "31052018_Export_Etalab_Ref.zip", 4000),
+        // mars 2018 : les données portent le nom « Ref »
+        r("20180306-112215", "20180228_Export_Etalab_Ref.zip", 31.1e6),
+        r("20180306-111007", "Export_Etalab_Ref.zip", 4000),
+        // sans date dans le nom : celle de la mise en ligne
+        r("20200106-114948", "tables-supports-antennes-emetteurs-bandes-janvier-2020.zip", 41.9e6),
+    ]);
+    const byMonth = Object.fromEntries(exports.map((e) => [e.month, e]));
+    assert.deepEqual(Object.keys(byMonth).sort(), ["201505", "201802", "201805", "201912"]);
+    assert.equal(byMonth["201805"].date, "2018-05-31");
+    assert.match(byMonth["201802"].dataUrl, /20180228_Export_Etalab_Ref\.zip$/);
+    assert.equal(byMonth["201912"].refMonth, "201805", "référence du mois le plus proche");
 });

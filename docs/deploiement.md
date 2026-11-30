@@ -100,8 +100,18 @@ Ligne de crontab (`crontab -e`), journal dans `~/carte-fh-import.log` :
 
 ### À la main
 
-- Un mois publié précis (rattrapage de l'historique, disponible jusqu'en 2015) :
-  `… import-anfr.mjs --month 202609`. `--force` réimporte un mois déjà présent.
+- Tout l'historique publié (avril 2015 → aujourd'hui, environ 140 mois) :
+  `… import-anfr.mjs --all`. Les mois déjà importés sont sautés, un mois en échec
+  n'arrête pas les suivants. Compter une heure et demie, et environ 7 Go de téléchargement
+  (les archives sont supprimées au fur et à mesure) pour ~700 Mo d'instantanés.
+- Un mois publié précis : `… import-anfr.mjs --month 201809`.
+- `--force` réimporte un mois déjà présent.
+
+Les exports d'avant 2019 n'ont ni `SUP_ID` dans `SUP_ANTENNE` ni date de mise en
+service des émetteurs : le support est alors déduit de la station, et la date de
+mise en service est celle de la station. Le taux d'appariement y est plus bas
+(75 % en mai 2015, contre 92 % en 2026) : les deux bouts d'une partie des liaisons
+y sont déclarés dans des bandes différentes, et ne sont volontairement pas reliés.
 - Des archives téléchargées soi-même, déposées dans `docker/carte-fh/imports/` :
 
 ```bash

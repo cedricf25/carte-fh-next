@@ -24,6 +24,7 @@ Puis http://carte-fh.localhost:3300.
 | `npm run import:anfr -- <data.zip> <ref.zip>` | Importe un export ANFR en instantané mensuel |
 | `npm run import:anfr -- --latest` | Télécharge et importe le dernier export publié, s'il manque |
 | `npm run import:anfr -- --month AAAAMM` | Télécharge et importe l'export d'un mois donné |
+| `npm run import:anfr -- --all` | Télécharge et importe tous les mois publiés depuis 2015 qui manquent |
 | `npm test` | Tests unitaires (`node:test`) |
 | `npm run lint` | ESLint |
 
