@@ -455,12 +455,6 @@ input[type="button"]:disabled {
 
 /* ---------- Bulles et contrôles Leaflet ---------- */
 
-/* Fond Plan IGN : désaturé pour que les liaisons colorées ressortent
-   (l'original atténuait OSM par une opacité de 0,7). */
-.fond_attenue {
-	filter: saturate(0.2) brightness(1.06) contrast(0.92);
-}
-
 .leaflet-popup-content-wrapper,
 .leaflet-rrose-content-wrapper {
 	border-radius: 12px;
@@ -536,4 +530,99 @@ input[type="button"]:disabled {
 .leaflet-control-geosearch a.reset {
 	line-height: 38px;
 	color: var(--ui-muted);
+}
+
+/* ---------- Téléphone (moins de 768 px) ---------- */
+
+@media (max-width: 767px) {
+	/* Le panneau devient un tiroir en bas d'écran, replié au chargement (CarteFhClient) */
+	#controle_left {
+		top: auto;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		width: auto;
+		max-height: 65%;
+		border-radius: 16px 16px 0 0;
+		box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+	}
+	#panel_head {
+		padding: 4px 8px 4px 16px;
+		cursor: pointer;
+	}
+	#panel_replier svg {
+		transform: rotate(180deg);
+	}
+	#controle_left.replie #panel_replier svg {
+		transform: none;
+	}
+
+	/* Cibles tactiles plus grandes */
+	.bouton_icone {
+		width: 40px;
+		height: 40px;
+	}
+	.tab_col td {
+		padding: 7px 8px;
+	}
+	tr.clickable .ligne_plus {
+		padding: 10px 14px;
+	}
+	#b_zone {
+		padding: 12px 16px;
+	}
+	input[type="checkbox"],
+	input[type="radio"] {
+		width: 18px;
+		height: 18px;
+	}
+	#b_date input[type="button"] {
+		width: 40px;
+		padding: 8px 0;
+	}
+
+	/* Contrôles de carte au-dessus du tiroir replié */
+	.leaflet-bottom {
+		bottom: 52px;
+	}
+
+	/* Recherche sur toute la largeur, état juste en dessous */
+	.leaflet-control-geosearch.bar {
+		width: auto;
+		margin: 10px 10px 0;
+	}
+	#barre_etat {
+		top: 60px;
+		bottom: auto;
+		font-size: 11px;
+		padding: 4px 12px;
+	}
+
+	/* Fenêtres en pleine largeur */
+	#credits,
+	#choix_zone {
+		left: 10px;
+		right: 10px;
+		top: 60px;
+		width: auto;
+		max-height: calc(100% - 140px);
+		overflow-y: auto;
+		z-index: 3;
+	}
+	#choix_zone {
+		line-height: 2.4;
+	}
+
+	/* Fiche support en plein écran */
+	#detail_sup {
+		position: fixed;
+		inset: 0;
+		z-index: 1001;
+		max-width: none;
+		border-left: none;
+	}
+	#d_sup,
+	#div_photo_large {
+		width: 100%;
+	}
 }

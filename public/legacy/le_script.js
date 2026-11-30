@@ -104,11 +104,13 @@ la_div_support.onclick = function(){
 	build_detail_2(supports_t,false);
 	d_div.style.display="flex";
 	map.invalidateSize(true);
+	maj_url(); // ajout : le support ouvert entre dans l'adresse
 }
 la_div_no_support.onclick = function(){
 	build_detail_2(supports_t,false);
 	d_div.style.display="flex";
 	map.invalidateSize(true);
+	maj_url(); // ajout : le support ouvert entre dans l'adresse
 }
 img_photo.onload=function(){
 	display_photo();
@@ -133,15 +135,7 @@ layer_opentopomap = L.tileLayer( 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.p
 	attribution: 'Kartendaten: © <a href="https://openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, SRTM | Kartendarstellung: © <a href="http://opentopomap.org/">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)',
 	opacity: "0.5"
 });
-// Fond clair par défaut (ajout) : le rendu OSM, très chargé, noie les liaisons colorées.
-// Plan IGN de la Géoplateforme, sans clé comme le géocodage et les profils.
-layer_clair = L.tileLayer( 'https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
-	attribution: '© <a href="https://www.ign.fr/">IGN</a>',
-	className: 'fond_attenue', // atténué dans modern.css
-	maxZoom: 19
-});
 base_layers = {
-	"Plan IGN": layer_clair,
 	"OSM": layer_osm,
 	"ESRI World Imagery": layer_arcgis,
 	"ESRI World Topo": layer_arcgis_topo,
@@ -150,7 +144,7 @@ base_layers = {
 map = L.map( 'map_canvas', {
     minZoom: 5,
 	closePopupOnClick: false,
-	layers: [layer_clair], // layer_osm à l'origine
+	layers: [layer_osm],
 	zoomControl: false,
 	keyboard: false,
 	noWrap: true
@@ -519,11 +513,39 @@ function redraw(index_hist){
 	//console.log("tile: " + l_result.tile + " - PHP: " + l_result.ex_time + " ms - Client: " + (Date.now()-time_start).toString() + " ms");
 }
 	
+// Ajout : l'adresse de la page suit l'état de la carte (zone, vue, mois, exploitants
+// cochés, support ouvert) et se partage telle quelle. zone, op_init et no_sup_init
+// sont les paramètres de la carte d'origine ; la relecture est dans src/lib/shareParams.js.
+function maj_url(){
+	if(!map._loaded || typeof current_zone=="undefined"){return;}
+	var p=[];
+	p.push("zone="+current_zone);
+	var c=map.getCenter();
+	p.push("vue="+c.lat.toFixed(5)+","+c.lng.toFixed(5)+","+map.getZoom());
+	var d=document.getElementById("date_select").innerHTML.split("/");
+	if(mois_dispo.length && d[1]+d[0]!=mois_dispo[mois_dispo.length-1]){p.push("date="+d[1]+d[0]);}
+	var z=liste_ope_zones[current_zone];
+	var autres=document.getElementById("check_op_autres").checked;
+	var ops=[];
+	var tous=true;
+	z.main.concat(z.other).forEach(function(id,k){
+		if(document.getElementById("check_op_"+id).checked && (k<z.main.length || autres)){
+			ops.push(liste_ope[id].no_expl[0]);
+		}else{
+			tous=false;
+		}
+	});
+	if(!tous && ops.length){p.push("op_init="+ops.join("|"));}
+	if(d_div.style.display=="flex" && d_div.no_sup){p.push("no_sup_init="+d_div.no_sup);}
+	history.replaceState(history.state,"","?"+p.join("&"));
+}
+
 function ajax(){
 	document.getElementById("aff_restreint").innerHTML = "Chargement...";
 	document.getElementById("aff_restreint").style.color = "#e68900";
 	// Modifié : les hauteurs des panneaux gauche et droit étaient fixées ici. Il n'y a
 	// plus qu'un panneau, dont la hauteur maximale est donnée par modern.css.
+	maj_url(); // ajout : chaque changement d'affichage passe par ici
 
     var url=build_url_liens();
 	var key_hist=array_search(url,hist_url);
@@ -1280,6 +1302,7 @@ function center_sup(no_sup,coords){
 function close_detail(){
 	d_div.style.display="none";
 	map.invalidateSize(true);
+	maj_url(); // ajout
 }
 function refresh_opacity(){
 	if(supports_du_popup.length==0){

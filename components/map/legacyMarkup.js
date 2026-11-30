@@ -29,7 +29,7 @@ const ICONS = {
 const CREDITS = `<div style="text-align:center"><h3>Carte des Faisceaux Hertziens</h3><a style="display:inline-block" rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/"><img alt="Licence Creative Commons" style="border-width:0" src="/legacy/88x31.png" /></a></div>
 <p><b>carte-fh.fr</b> est un fork de la <a href="https://carte-fh.lafibre.info/">Carte des Faisceaux Hertziens</a> créée par <a href="https://twitter.com/buchanan_">@buchanan_</a> et hébergée par <a href="https://lafibre.info/">lafibre.info</a> (code source d'origine : <a href="https://github.com/buchanan-fh/carte-fh">github.com/buchanan-fh/carte-fh</a>).</p>
 <p>Ce site est mis à disposition selon les termes de la <a rel="license" href="https://creativecommons.org/licenses/by-sa/4.0/">licence Creative Commons Attribution - Partage dans les Mêmes Conditions 4.0 International</a>, comme la carte d'origine.</p>
-<p>Données : <a href="https://www.data.gouv.fr/fr/datasets/donnees-sur-les-installations-radioelectriques-de-plus-de-5-watts-1/">installations radioélectriques de plus de 5 watts</a> publiées par l'ANFR sur data.gouv.fr (voir aussi <a href="https://www.cartoradio.fr">Cartoradio</a>), données d'export du {{date}}. L'ANFR ne publie que des antennes : les liaisons sont reconstituées en appariant les antennes d'un même exploitant qui pointent l'une vers l'autre. Fond de carte, profils altimétriques et recherche de lieu : <a href="https://geoservices.ign.fr/">IGN Géoplateforme</a>.</p>
+<p>Données : <a href="https://www.data.gouv.fr/fr/datasets/donnees-sur-les-installations-radioelectriques-de-plus-de-5-watts-1/">installations radioélectriques de plus de 5 watts</a> publiées par l'ANFR sur data.gouv.fr (voir aussi <a href="https://www.cartoradio.fr">Cartoradio</a>), données d'export du {{date}}. L'ANFR ne publie que des antennes : les liaisons sont reconstituées en appariant les antennes d'un même exploitant qui pointent l'une vers l'autre. Profils altimétriques et recherche de lieu : <a href="https://geoservices.ign.fr/">IGN Géoplateforme</a>.</p>
 <p>Remerciements de l'auteur d'origine à <a href="https://twitter.com/MarinMoulinier">Marin</a>, <a href="https://twitter.com/_GaLaK_">Nicolas</a>, <a href="https://twitter.com/Network_Addict">Thomas</a>, <a href="https://twitter.com/lafibreinfo">Vivien</a>, <a href="https://twitter.com/Chairdan">Vince</a> et fkin007 pour leur collaboration.</p>`;
 
 /**
@@ -67,7 +67,7 @@ export function legacyMarkup({ props, natures, date }) {
 		<div id="map_canvas"></div>
 		<div id="controle_left">
 			<div id="panel_head">
-				<span id="panel_titre">Faisceaux hertziens</span>
+				<span id="panel_titre" class="clickable" onclick="document.getElementById('controle_left').classList.toggle('replie')">Faisceaux hertziens</span>
 				<button type="button" class="bouton_icone" id="info" onclick="affichage_credits();" title="À propos">${ICONS.info}</button>
 				<button type="button" class="bouton_icone" id="panel_replier" onclick="document.getElementById('controle_left').classList.toggle('replie')" title="Replier le panneau">${ICONS.collapse}</button>
 			</div>

@@ -47,13 +47,22 @@ export function CarteFhClient({ markup, config, init }) {
             // Stockage indisponible (navigation privée stricte) : crédits affichés comme à l'origine.
         }
 
+        // Sur téléphone, le panneau (tiroir en bas d'écran) démarre replié sur son en-tête.
+        if (window.matchMedia("(max-width: 767px)").matches) {
+            document.getElementById("controle_left").classList.add("replie");
+        }
+
         const onKeyDown = (e) => window.touche_clavier?.(e);
         document.addEventListener("keydown", onKeyDown);
 
         (async () => {
             for (const name of LEGACY_SCRIPTS) await loadScript(`/legacy/${name}`);
-            if (init.opInit) window.build_interface(true, init.zone, init.opInit);
-            else window.build_interface(true, init.zone);
+            if (init.date) window.change_date(0, init.date);
+            // Une vue partagée remplace le cadrage sur la zone.
+            const fit = !init.view;
+            if (init.opInit) window.build_interface(fit, init.zone, init.opInit);
+            else window.build_interface(fit, init.zone);
+            if (init.view) window.map.setView(init.view.slice(0, 2), init.view[2]);
             if (init.noSupInit) window.recherche_sup(init.noSupInit);
         })().catch((err) => console.error(err));
     }, [config, init]);
