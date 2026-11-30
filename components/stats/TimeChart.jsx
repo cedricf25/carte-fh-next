@@ -123,7 +123,7 @@ export function TimeChart({ months, series, formatY, formatValue = formatY, labe
                     ticks.map((t) => (
                         <span
                             key={t}
-                            className="absolute text-right text-[11px] tabular-nums text-[var(--muted)]"
+                            className="absolute text-right text-[11px] tabular-nums text-[var(--faint)]"
                             style={{ right: "calc(100% + 8px)", bottom: `${yf(t) * 100}%`, transform: "translateY(50%)" }}
                         >
                             {formatY(t)}
@@ -131,19 +131,19 @@ export function TimeChart({ months, series, formatY, formatValue = formatY, labe
                     ))}
                 {xTicks.length >= 2 &&
                     xTicks.map((t) => (
-                        <span key={t.text} className="absolute top-full mt-1.5 -translate-x-1/2 text-[11px] tabular-nums text-[var(--muted)]" style={{ left: `${t.x * 100}%` }}>
+                        <span key={t.text} className="absolute top-full mt-1.5 -translate-x-1/2 text-[11px] tabular-nums text-[var(--faint)]" style={{ left: `${t.x * 100}%` }}>
                             {t.text}
                         </span>
                     ))}
                 {firstLast && months.length === 1 && (
-                    <span className="absolute top-full mt-1 -translate-x-1/2 text-[11px] text-[var(--muted)]" style={{ left: `${xs[0] * 100}%` }}>
+                    <span className="absolute top-full mt-1 -translate-x-1/2 text-[11px] text-[var(--faint)]" style={{ left: `${xs[0] * 100}%` }}>
                         {fmtMonth(months[0])}
                     </span>
                 )}
                 {firstLast && months.length > 1 && (
                     <>
-                        <span className="absolute left-0 top-full mt-1 text-[11px] text-[var(--muted)]">{fmtMonth(months[0])}</span>
-                        <span className="absolute right-0 top-full mt-1 text-[11px] text-[var(--muted)]">{fmtMonth(months.at(-1))}</span>
+                        <span className="absolute left-0 top-full mt-1 text-[11px] text-[var(--faint)]">{fmtMonth(months[0])}</span>
+                        <span className="absolute right-0 top-full mt-1 text-[11px] text-[var(--faint)]">{fmtMonth(months.at(-1))}</span>
                     </>
                 )}
                 {labels.map(({ s, y, value }) => (

@@ -1,5 +1,96 @@
-/* Tailwind sans sa feuille de réinitialisation (preflight) : elle modifierait
-   l'interface d'origine (images en block, titres, tableaux), servie telle quelle. */
-@layer theme, base, components, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Thème shadcn/ui (neutre, clair). */
+:root {
+    --radius: 0.625rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    /* Couleurs d'état de l'affichage (complet, incomplet). */
+    --success: oklch(0.55 0.15 145);
+    --warning: oklch(0.68 0.17 60);
+}
+
+@theme inline {
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html,
+    body {
+        height: 100%;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/* Leaflet : la carte suit la police de l'interface, et preflight ne doit pas
+   contraindre les tuiles (max-width: 100% casserait leur placement). */
+.leaflet-container {
+    font: inherit;
+    background: #e5e3df;
+}
+.leaflet-container img.leaflet-tile {
+    max-width: none;
+}
+.leaflet-control-scale-line {
+    @apply rounded-sm border-foreground/60 bg-background/80 text-[11px];
+}
+.leaflet-control-attribution {
+    @apply text-[10px];
+}
+/* Infobulle des nouveautés du mois (Tooltip Leaflet). */
+.leaflet-tooltip.changes-tooltip {
+    @apply max-w-80 rounded-md border bg-popover px-2.5 py-1.5 text-xs whitespace-normal text-popover-foreground shadow-md;
+}
+
+/* Nouveautés du mois affichées : les liaisons ordinaires s'estompent (voir ChangesLayer). */
+.fh-changes-on .leaflet-fhLinks-pane {
+    opacity: 0.25;
+}

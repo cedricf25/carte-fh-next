@@ -19,15 +19,20 @@ sur carte-fh.fr. Voir README.md pour le fonctionnement et les commandes.
 - **Pas de base de données.** Les données sont des instantanés ANFR
   (`data/anfr/AAAAMM.json.gz`, `DATA_DIR` en production) produits par
   `scripts/import-anfr.mjs` et gardés en mémoire par `src/services/snapshotStore.js`.
-- **L'interface est celle d'origine, servie telle quelle** : `public/legacy/`
-  (Leaflet 1.3, plugins, `ope_zones.js`, `le_script.js`) et le balisage de
-  `components/map/legacyMarkup.js`. Ces scripts partagent des globales et des
-  `onclick` en attribut : un identifiant HTML renommé casse le script sans erreur
-  au build. Les modifications apportées au script d'origine sont toutes commentées
-  à l'endroit modifié.
+- **Client React + shadcn/ui** (`components/map/`, Leaflet 1.9 via react-leaflet,
+  chargé sans SSR). Composants shadcn dans `components/ui/`, en JS : après
+  `npx shadcn add`, lancer `node scripts/shadcn-relative.mjs` (la CLI écrit des
+  imports `@/…` alors que le projet n'a pas d'alias). État de la carte dans
+  `components/map/store.jsx` (filtres, interface, survol : trois contextes pour que
+  le survol ne redessine pas le panneau). Liaisons et supports gérés impérativement
+  (`LinksLayer.jsx`, rendu canvas avec marge de clic), bulles = Popover Radix ancré
+  au point de la carte (`MapPopover.jsx`).
+- Les règles de l'interface reprises de l'original sont dans `src/lib/` avec tests :
+  exploitants et zones (`operatorData.js`, `operators.js`), requêtes et adresse
+  partageable (`mapQuery.js`, relue par `shareParams.js`), style des liaisons
+  (`linkStyle.js`), mois (`months.js`).
 - Les API `app/api/{liens,supports,profil}` reprennent le contrat JSON des scripts
-  PHP d'origine (`liens.php`, `supports.php`, `profil.php`) : le client n'a pas
-  changé de logique.
+  PHP d'origine (`liens.php`, `supports.php`, `profil.php`).
 
 ## Domaine
 

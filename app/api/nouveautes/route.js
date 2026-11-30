@@ -5,7 +5,7 @@ import { getDiff } from "../../../src/services/historyStore.js";
 import { listMonths } from "../../../src/services/snapshotStore.js";
 
 // Nouveautés du mois affiché, pour la surimpression de la carte. Reçoit les mêmes
-// paramètres que /api/liens (le client réutilise build_url_liens) ; seuls les
+// paramètres que /api/liens (le client réutilise linksParams) ; seuls les
 // exploitants, les bandes et l'emprise servent ici.
 export async function GET(request) {
     const q = request.nextUrl.searchParams;

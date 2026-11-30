@@ -32,3 +32,8 @@ export function angleDiffDeg(a, b) {
     const d = Math.abs(a - b) % 360;
     return d > 180 ? 360 - d : d;
 }
+
+// Point à distKm de a dans la direction de b (prolongation d'une visée sans vis-à-vis).
+export function extendLine([lat1, lon1], [lat2, lon2], distKm) {
+    return destinationPoint(lat1, lon1, bearingDeg(lat1, lon1, lat2, lon2), distKm);
+}

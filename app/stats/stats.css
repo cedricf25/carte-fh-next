@@ -7,7 +7,7 @@
 	--surface: #fcfcfb;
 	--ink: #0b0b0b;
 	--ink-2: #52514e;
-	--muted: #6f6d67;
+	--faint: #6f6d67;
 	--grid: #e1e0d9;
 	--axis: #c3c2b7;
 	--border: rgba(11, 11, 11, 0.1);
@@ -30,7 +30,7 @@
 		--surface: #1a1a19;
 		--ink: #f0efec;
 		--ink-2: #c3c2b7;
-		--muted: #9a988f;
+		--faint: #9a988f;
 		--grid: #2c2c2a;
 		--axis: #383835;
 		--border: rgba(255, 255, 255, 0.1);
@@ -47,7 +47,14 @@
 	}
 }
 
+/* Les composants shadcn/ui (Card, Table) prennent la palette de la page, clair comme sombre. */
 .stats-root {
+	--background: var(--plane);
+	--foreground: var(--ink);
+	--card: var(--surface);
+	--card-foreground: var(--ink);
+	--muted-foreground: var(--ink-2);
+	--muted: var(--hover);
 	background: var(--plane);
 	color: var(--ink);
 	font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -55,27 +62,6 @@
 
 .stats-root a {
 	color: inherit;
-}
-
-.stats-root table {
-	border-collapse: collapse;
-	font-variant-numeric: tabular-nums;
-}
-
-.stats-root th,
-.stats-root td {
-	padding: 6px 10px;
-	border-bottom: 1px solid var(--grid);
-	white-space: nowrap;
-}
-
-.stats-root th {
-	font-weight: 600;
-	color: var(--ink-2);
-}
-
-.stats-root tbody tr:hover {
-	background: var(--hover);
 }
 
 .stats-root summary {

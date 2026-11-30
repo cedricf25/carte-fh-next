@@ -17,19 +17,9 @@ export const metadata = {
 
 export const viewport = { themeColor: "#ffffff" };
 
-// Feuilles de style de l'interface d'origine, servies telles quelles : leurs
-// chemins d'images relatifs (images/, img/) supposent qu'elles restent dans public/legacy.
-// modern.css vient après elles : elle ne fait que surcharger les précédentes.
-const LEGACY_STYLES = ["leaflet.css", "leaflet-measure.css", "leaflet.rrose.mod.css", "leaflet-geosearch.css", "style.css", "leaflet.elevation-0.0.4.mod.css", "modern.css", "fh_reseau.css"];
-
 export default function RootLayout({ children }) {
     return (
         <html lang="fr">
-            <head>
-                {LEGACY_STYLES.map((href) => (
-                    <link key={href} rel="stylesheet" href={`/legacy/${href}`} />
-                ))}
-            </head>
             <body>{children}</body>
         </html>
     );

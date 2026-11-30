@@ -1,4 +1,4 @@
-// Lecture défensive des paramètres envoyés par l'interface d'origine.
+// Lecture défensive des paramètres envoyés par le client (contrat des scripts PHP d'origine).
 
 export function intOrNull(value) {
     if (value === null || value === undefined || value === "") return null;
