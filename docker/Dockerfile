@@ -49,17 +49,22 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Import ANFR, lancé à la main dans le conteneur (docs/deploiement.md). Il vit
 # dans /opt/import, à part du standalone : celui-ci n'embarque que les
 # dépendances tracées par Next, et `unzipper` n'en fait pas partie. Les chemins
-# relatifs (scripts/ → src/lib/) sont conservés tels quels.
+# relatifs (scripts/ → src/lib/, src/services/) sont conservés tels quels.
 WORKDIR /opt/import
 COPY --from=builder /app/scripts/import-anfr.mjs /app/scripts/build-stats.mjs /app/scripts/build-history.mjs ./scripts/
 COPY --from=builder /app/src/lib ./src/lib
+COPY --from=builder /app/src/services/dataFiles.js ./src/services/
 COPY --from=builder /app/package.json /tmp/package.json
 RUN UNZIPPER_VERSION=$(node -p "require('/tmp/package.json').dependencies.unzipper") \
     && npm install --no-audit --no-fund --no-package-lock "unzipper@${UNZIPPER_VERSION}" \
     && rm /tmp/package.json \
     && npm pkg set type=module \
     && npm cache clean --force \
-    && rm -rf src/lib/__tests__
+    && rm -rf src/lib/__tests__ \
+    # Les scripts doivent trouver tous leurs imports : lancé sans argument, l'import
+    # s'arrête sur son message d'usage, ou sur ERR_MODULE_NOT_FOUND s'il manque un
+    # fichier à copier ici. Sans ce contrôle, l'image se construit et le cron casse.
+    && node scripts/import-anfr.mjs 2>&1 | grep -q "Usage"
 
 WORKDIR /app
 RUN mkdir -p /data && chown nextjs:nodejs /data
