@@ -16,7 +16,9 @@ function texte_bandes(band){
 epaisseur_init=1.1;
 fact_epaisseur=1;
 dash_stat={};
-dash_stat["5"]=[1,0];dash_stat["6"]=[1,3];dash_stat["9"]=[6,5];dash_stat["10"]=[1,3];
+// Modifié : tirets en chaînes et non en tableaux, le rendu canvas de Leaflet 1.3
+// (polylinesRenderer) faisant un split(",") sur dashArray.
+dash_stat["5"]="1,0";dash_stat["6"]="1,3";dash_stat["9"]="6,5";dash_stat["10"]="1,3";
 polylinesA=[];
 marksA=[];
 hist_result=[];
@@ -151,6 +153,10 @@ map = L.map( 'map_canvas', {
 });
 polylinesPane = map.createPane('polylinesPane');
 polylinesPane.style.zIndex=201;
+// Ajout : les liaisons, fines de 1 à 2 px, étaient difficiles à attraper. Le rendu
+// canvas accepte une marge de clic autour du trait (tolerance), que le SVG n'offre pas ;
+// plus large au doigt.
+polylinesRenderer = L.canvas({pane: 'polylinesPane', tolerance: L.Browser.mobile ? 10 : 5});
 markersPane = map.createPane('markersPane');
 markersPane.style.zIndex=202;
 L.control.scale().addTo(map);
@@ -372,7 +378,7 @@ function redraw(index_hist){
 			}else{
 				opacite_lien=1;
 			}
-			var la_poly = L.polyline(l_result.liens[code_lien].coords,{weight: fact_epaisseur*epaisseur, color: liste_ope[tab_ope_ID[l_result.liens[code_lien].ope]].color, opacity: opacite_lien, dashArray: dash_stat[l_result.liens[code_lien].stat], pane:'polylinesPane'});
+			var la_poly = L.polyline(l_result.liens[code_lien].coords,{weight: fact_epaisseur*epaisseur, color: liste_ope[tab_ope_ID[l_result.liens[code_lien].ope]].color, opacity: opacite_lien, dashArray: dash_stat[l_result.liens[code_lien].stat], pane:'polylinesPane', renderer: polylinesRenderer});
 			la_poly["dat"]=l_result.liens[code_lien];
 			la_poly.dat["code_lien"]=code_lien;		
 			la_poly.on("click", function(e){
@@ -391,7 +397,7 @@ function redraw(index_hist){
 					lat_new=Math.asin(Math.sin(lat_orig)*Math.cos(longueur_prolonge/6371)+Math.cos(lat_orig)*Math.sin(longueur_prolonge/6371)*Math.cos(az_orig));
 					lng_new=lng_orig+Math.atan2(Math.sin(az_orig)*Math.sin(longueur_prolonge/6371)*Math.cos(lat_orig),Math.cos(longueur_prolonge/6371)-Math.sin(lat_orig)*Math.sin(lat_new));
 					coords.splice(1,1,[lat_new*180/Math.PI,lng_new*180/Math.PI]);
-					e.target["prolonge"]=L.polyline(coords,{weight: fact_epaisseur*epaisseur, color: liste_ope[tab_ope_ID[e.target.dat.ope]].color, opacity: 1, dashArray: dash_stat[e.target.dat.stat], pane:'polylinesPane'}).addTo(map);
+					e.target["prolonge"]=L.polyline(coords,{weight: fact_epaisseur*epaisseur, color: liste_ope[tab_ope_ID[e.target.dat.ope]].color, opacity: 1, dashArray: dash_stat[e.target.dat.stat], pane:'polylinesPane', renderer: polylinesRenderer}).addTo(map);
 				}
 				if(e.target.getPopup()==undefined){
 					build_popup_link(e);
