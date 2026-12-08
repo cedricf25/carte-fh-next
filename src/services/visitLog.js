@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { appendFile, mkdir, readFile, readdir, unlink } from "node:fs/promises";
+import { appendFile, mkdir, open, readdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
+import { addVisit, compactAggregates, createAggregates } from "../lib/visitStats.js";
 import { aiBotName, classifyVisitor } from "../lib/visitorKind.js";
 import { visitsDir } from "./dataFiles.js";
 
@@ -88,23 +89,59 @@ async function purgeOldFiles() {
     }
 }
 
-/** Visites des `days` derniers jours, en ne lisant que les fichiers des mois concernés. */
-export async function readVisits(days) {
-    const fromMonth = new Date(Date.now() - days * DAY).toISOString().slice(0, 7);
-    const files = (await readdir(visitsDir()).catch(() => []))
-        .map((f) => FILE_RE.exec(f))
-        .filter((m) => m && `${m[1]}-${m[2]}` >= fromMonth)
-        .map((m) => m[0]);
-    const events = [];
-    for (const f of files) {
-        for (const line of (await readFile(path.join(visitsDir(), f), "utf8")).split("\n")) {
-            if (!line) continue;
-            try {
-                events.push(JSON.parse(line));
-            } catch {
-                // ligne tronquée par un arrêt brutal pendant l'écriture
+// Totaux par jour tenus à jour au fil des lectures : chaque fichier est relu à partir
+// de l'endroit où la lecture précédente s'était arrêtée, seules les nouvelles lignes
+// sont analysées. Un fichier raccourci ou remplacé fait tout reprendre de zéro.
+const CHUNK = 8 * 1024 * 1024;
+let aggregates = createAggregates();
+let offsets = new Map();
+let refreshing = null;
+
+async function readNewLines(file, from, size) {
+    const fd = await open(file);
+    try {
+        const buffer = Buffer.alloc(Math.min(CHUNK, size - from));
+        let offset = from;
+        while (offset < size) {
+            const { bytesRead } = await fd.read(buffer, 0, Math.min(buffer.length, size - offset), offset);
+            const end = buffer.subarray(0, bytesRead).lastIndexOf(0x0a);
+            // Ligne en cours d'écriture : elle sera lue à la prochaine actualisation.
+            if (end < 0) break;
+            for (const line of buffer.toString("utf8", 0, end).split("\n")) {
+                if (!line) continue;
+                try {
+                    addVisit(aggregates, JSON.parse(line));
+                } catch {
+                    // ligne tronquée par un arrêt brutal pendant l'écriture
+                }
             }
+            offset += end + 1;
         }
+        return offset;
+    } finally {
+        await fd.close();
     }
-    return events;
+}
+
+async function refresh() {
+    const files = (await readdir(visitsDir()).catch(() => [])).filter((f) => FILE_RE.test(f)).sort();
+    const sizes = new Map();
+    for (const f of files) sizes.set(f, (await stat(path.join(visitsDir(), f))).size);
+    if ([...offsets].some(([f, offset]) => sizes.has(f) && sizes.get(f) < offset)) {
+        aggregates = createAggregates();
+        offsets = new Map();
+    }
+    for (const f of files) {
+        const from = offsets.get(f) ?? 0;
+        if (sizes.get(f) > from) offsets.set(f, await readNewLines(path.join(visitsDir(), f), from, sizes.get(f)));
+    }
+    compactAggregates(aggregates, { keepDays: Math.max(RETENTION_DAYS, 90) + 1 });
+}
+
+/** Totaux par jour des visites journalisées, à résumer par summarizeAggregates. */
+export async function visitAggregates() {
+    // Deux affichages simultanés partagent la même actualisation.
+    refreshing ??= refresh().finally(() => (refreshing = null));
+    await refreshing;
+    return aggregates;
 }

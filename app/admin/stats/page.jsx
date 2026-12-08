@@ -5,8 +5,8 @@ import { DailyChart } from "../../../components/stats/DailyChart";
 import { Card, CardContent, CardHeader, CardTitle } from "../../../components/ui/card";
 import { Table, TableBody, TableCell, TableRow } from "../../../components/ui/table";
 import { VISITOR_KINDS } from "../../../src/lib/visitorKind.js";
-import { summarizeVisits } from "../../../src/lib/visitStats.js";
-import { readVisits } from "../../../src/services/visitLog.js";
+import { summarizeAggregates } from "../../../src/lib/visitStats.js";
+import { visitAggregates } from "../../../src/services/visitLog.js";
 
 export const dynamic = "force-dynamic";
 
@@ -84,7 +84,7 @@ export default async function AdminStatsPage({ searchParams }) {
     const days = PERIODS.includes(Number(pick(sp.days))) ? Number(pick(sp.days)) : 30;
     const kind = VISITOR_KINDS.includes(pick(sp.kind)) ? pick(sp.kind) : "human";
     const hosts = siteHosts((await headers()).get("host"));
-    const stats = summarizeVisits(await readVisits(days), { days, kind, siteHosts: hosts });
+    const stats = summarizeAggregates(await visitAggregates(), { days, kind, siteHosts: hosts });
     const perVisitor = stats.uniqueVisitors ? (stats.pageViews / stats.uniqueVisitors).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) : "0";
     const href = (query) => ({ pathname: "/admin/stats", query: { days, kind, ...query } });
 

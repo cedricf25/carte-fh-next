@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { aiBotName, classifyVisitor } from "../visitorKind.js";
-import { parseReferrer, summarizeVisits } from "../visitStats.js";
+import { addVisit, compactAggregates, createAggregates, parseReferrer, summarizeAggregates } from "../visitStats.js";
+
+function summarizeVisits(events, options) {
+    const aggregates = createAggregates();
+    for (const e of events) addVisit(aggregates, e);
+    return summarizeAggregates(aggregates, options);
+}
 
 const FIREFOX = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0";
 
@@ -48,4 +54,20 @@ test("agrégats sur la fenêtre", () => {
     assert.equal(s.byDay.length, 7);
     assert.deepEqual(s.byDay.at(-1), { day: "2026-12-08", visitors: 1, views: 2 });
     assert.deepEqual(s.byDay.at(-2), { day: "2026-12-07", visitors: 1, views: 1 });
+});
+
+test("jours révolus allégés, sans changer les totaux", () => {
+    const now = Date.UTC(2026, 11, 8, 12);
+    const d = 24 * 3600 * 1000;
+    const aggregates = createAggregates();
+    for (const [ts, visitor] of [[now - 3 * d, "a"], [now - 3 * d, "a"], [now - 3 * d, "b"], [now, "c"], [now - 200 * d, "z"]]) {
+        addVisit(aggregates, { ts, visitor, kind: "human", path: "/" });
+    }
+    compactAggregates(aggregates, { now, keepDays: 91 });
+    assert.equal(aggregates.size, 2);
+    assert.equal(aggregates.get("2026-12-05").human.visitorSet, null);
+    assert.ok(aggregates.get("2026-12-08").human.visitorSet);
+    const s = summarizeAggregates(aggregates, { days: 7, now });
+    assert.equal(s.uniqueVisitors, 3);
+    assert.equal(s.pageViews, 4);
 });
