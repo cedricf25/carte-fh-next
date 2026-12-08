@@ -16,6 +16,7 @@ export const snapshotFile = (month) => path.join(anfrDir(), `${month}.json.gz`);
 export const diffFile = (month) => path.join(anfrDir(), "diff", `${month}.json.gz`);
 export const historyFile = () => path.join(anfrDir(), "history.json.gz");
 export const statsFile = (month) => path.join(anfrDir(), "stats", `${month}.json`);
+export const visitsDir = () => process.env.ANALYTICS_DIR || path.join(dataDir(), "visits");
 
 /** Mois (AAAAMM) des fichiers `<AAAAMM><ext>` d'un dossier, du plus ancien au plus récent. */
 export async function monthsIn(dir, ext = ".json.gz") {

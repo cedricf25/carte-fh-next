@@ -31,6 +31,12 @@ volume. Le build n'a donc besoin d'aucun secret ni du réseau de l'hôte.
                 NEXT_PUBLIC_BASE_URL: https://carte-fh.fr
         environment:
             NEXT_PUBLIC_BASE_URL: https://carte-fh.fr
+            # Page d'audience /admin/stats (fermée tant que ces deux variables manquent)
+            ADMIN_USER: ${CARTE_FH_ADMIN_USER}
+            ADMIN_PASS: ${CARTE_FH_ADMIN_PASS}
+            # Sel de l'empreinte quotidienne des visiteurs : une chaîne aléatoire fixe
+            ANALYTICS_SALT: ${CARTE_FH_ANALYTICS_SALT}
+            # ANALYTICS_RETENTION_DAYS: 90
         volumes:
             # Instantanés ANFR et cache des noms de communes.
             - ./docker/carte-fh:/data
@@ -45,6 +51,10 @@ doit lui appartenir.
 mkdir -p docker/carte-fh/anfr docker/carte-fh/imports
 docker run --rm -v "$PWD/docker/carte-fh:/d" alpine:3 sh -c "chown -R 1001:1001 /d && chmod 777 /d/imports"
 ```
+
+Les variables `CARTE_FH_*` vont dans le `.env` à côté du docker-compose.yml
+(`openssl rand -hex 16` pour le sel). Les pages vues sont journalisées dans
+`visits/` du volume, un fichier NDJSON par mois, purgé au-delà de 90 jours.
 
 `imports/` reste ouvert en écriture pour pouvoir y déposer les archives depuis le
 compte du serveur.

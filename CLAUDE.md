@@ -37,6 +37,10 @@ sur carte-fh.fr. Voir README.md pour le fonctionnement et les commandes.
   exploitants et zones (`operatorData.js`, `operators.js`), requêtes et adresse
   partageable (`mapQuery.js`, relue par `shareParams.js`), style des liaisons
   (`linkStyle.js`), mois (`months.js`).
+- Audience : `proxy.js` journalise les pages vues (`src/services/visitLog.js`,
+  NDJSON mensuel sous `DATA_DIR/visits`, sans cookie ni IP) et protège `/admin`
+  par HTTP Basic (`ADMIN_USER`, `ADMIN_PASS`) ; page `/admin/stats`, agrégats dans
+  `src/lib/visitStats.js`.
 - Les API `app/api/{liens,supports,profil}` reprennent le contrat JSON des scripts
   PHP d'origine (`liens.php`, `supports.php`, `profil.php`).
 
