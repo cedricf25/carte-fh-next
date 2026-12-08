@@ -45,6 +45,9 @@ RUN addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Pays des visiteurs : sans la base des villes (110 Mo gardés en mémoire), geoip-lite
+# se rabat sur celle des pays (6 Mo).
+RUN rm -f node_modules/geoip-lite/data/geoip-city*
 
 # Import ANFR, lancé à la main dans le conteneur (docs/deploiement.md). Il vit
 # dans /opt/import, à part du standalone : celui-ci n'embarque que les

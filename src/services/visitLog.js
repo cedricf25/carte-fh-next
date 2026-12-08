@@ -30,7 +30,7 @@ function clientIp(headers) {
 }
 
 // geoip-lite charge sa base en mémoire à la première visite. L'image n'embarque que
-// la base des pays (6 Mo, voir next.config.mjs) : sans la base des villes, geoip-lite
+// la base des pays (6 Mo, voir docker/Dockerfile) : sans la base des villes, geoip-lite
 // se rabat dessus au lieu de garder plus de 100 Mo en mémoire.
 let geoip;
 async function countryOf(ip, headerCountry) {

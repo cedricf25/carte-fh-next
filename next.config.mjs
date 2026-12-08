@@ -12,11 +12,8 @@ const nextConfig = {
     output: "standalone",
     agentRules: false,
     allowedDevOrigins: ["carte-fh.localhost"],
-    // Pays des visiteurs (src/services/visitLog.js) : geoip-lite lit ses fichiers à
-    // l'exécution, on n'en garde que la base des pays.
+    // geoip-lite lit ses bases à l'exécution : hors bundle (le Dockerfile retire celle des villes).
     serverExternalPackages: ["geoip-lite"],
-    outputFileTracingIncludes: { "/**": ["./node_modules/geoip-lite/data/geoip-country*.dat"] },
-    outputFileTracingExcludes: { "/**": ["./node_modules/geoip-lite/data/geoip-city*.dat"] },
     async headers() {
         return [{ source: "/:path*", headers: securityHeaders }];
     },
