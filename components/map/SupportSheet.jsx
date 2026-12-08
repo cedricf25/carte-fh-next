@@ -146,7 +146,7 @@ export function SupportSheet() {
                 <HeaderLink href={`/?no_sup_init=${detail}`} label="Lien vers ce support">
                     <LinkIcon />
                 </HeaderLink>
-                <HeaderLink href={`https://www.cartoradio.fr/cartoradio/web/#bbox/${lon}/${lat}/${lon}/${lat}`} label="Voir sur Cartoradio">
+                <HeaderLink href={`https://www.cartoradio.fr/#/cartographie/stations/lonlat/${lon}/${lat}`} label="Voir sur Cartoradio">
                     <span className="text-[10px] font-bold">ANFR</span>
                 </HeaderLink>
                 <HeaderLink href={`https://www.openstreetmap.org/#map=18/${lat}/${lon}`} label="Voir sur OpenStreetMap">
