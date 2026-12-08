@@ -164,8 +164,8 @@ export default async function AdminStatsPage({ searchParams }) {
 
                 <footer className="text-xs text-[var(--faint)]">
                     Pages vues côté serveur, sans cookie ni adresse IP conservée : un visiteur est une empreinte (adresse IP, navigateur) renouvelée
-                    chaque jour, si bien qu&apos;un même visiteur revenu deux jours compte deux fois sur la période. Les API et le flux RSS ne sont
-                    pas comptés.
+                    chaque jour, si bien qu&apos;un même visiteur revenu deux jours compte deux fois sur la période. Les API, le flux RSS et les visites
+                    d&apos;un navigateur déjà passé par cette page ne sont pas comptés.
                 </footer>
             </main>
         </div>

@@ -6,17 +6,22 @@ import { recordVisit } from "./src/services/visitLog.js";
 
 const ADMIN_USER = process.env.ADMIN_USER || "";
 const ADMIN_PASS = process.env.ADMIN_PASS || "";
+const ADMIN_COOKIE = "carte_fh_admin";
 
 export default function proxy(req) {
     const { pathname } = req.nextUrl;
 
     if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-        return isAdmin(req.headers.get("authorization")) ? NextResponse.next() : unauthorized();
+        if (!isAdmin(req.headers.get("authorization"))) return unauthorized();
+        // Marque le navigateur de l'administrateur : ses visites du site ne sont plus comptées.
+        const res = NextResponse.next();
+        res.cookies.set(ADMIN_COOKIE, "1", { maxAge: 365 * 24 * 3600, path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+        return res;
     }
 
     // Préchargements de next/link : la page n'est pas (encore) vue.
     const prefetch = req.headers.get("next-router-prefetch") || /prefetch/i.test(req.headers.get("sec-purpose") || req.headers.get("purpose") || "");
-    if (req.method === "GET" && !prefetch) recordVisit(pathname, req.headers);
+    if (req.method === "GET" && !prefetch && !req.cookies.has(ADMIN_COOKIE)) recordVisit(pathname, req.headers);
 
     return NextResponse.next();
 }
