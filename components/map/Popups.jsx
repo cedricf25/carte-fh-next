@@ -4,6 +4,7 @@ import L from "leaflet";
 import { NetworkIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { supportParams } from "../../src/lib/mapQuery.js";
+import { monthLabel } from "../../src/lib/months.js";
 import { cn } from "../../src/lib/utils";
 import { Button } from "../ui/button";
 import { ANT, antennaSystem, groupAntennas, linkSystem, natureName } from "./antennas.js";
@@ -63,6 +64,12 @@ function AntennaRows({ ants, color, onEnter }) {
     );
 }
 
+/** Mois de l'export ANFR affiché, commun à toutes les bulles. */
+function DataMonth({ className }) {
+    const { state } = useFilters();
+    return <div className={cn("text-[11px] text-muted-foreground", className)}>Données ANFR de {monthLabel(state.date)}</div>;
+}
+
 function SupportPopover({ popup, onClose }) {
     const { query, operators, list, page } = useFilters();
     const { setDetail } = useUi();
@@ -110,6 +117,7 @@ function SupportPopover({ popup, onClose }) {
                             {s.nom_prop} ({s.no_sup})
                         </span>
                         <span className="mt-0.5 block font-medium text-primary underline-offset-2 hover:underline">+ de détails…</span>
+                        <DataMonth className="mt-1" />
                     </button>
                 </div>
             )}
@@ -258,6 +266,7 @@ function LinkPopover({ popup, onClose }) {
             </div>
             <LinkMobileEnds link={link} />
             {!resolved && <FacingCandidates link={link} />}
+            <DataMonth className="border-t px-4 py-1.5 text-center" />
         </MapPopover>
     );
 }

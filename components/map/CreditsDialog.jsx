@@ -40,6 +40,11 @@ export function CreditsDialog() {
                         <A href="https://github.com/buchanan-fh/carte-fh">github.com/buchanan-fh/carte-fh</A>).
                     </p>
                     <p>
+                        Écrite à l&apos;origine en PHP, l&apos;application a été entièrement réécrite en React (Next.js). La carte et ses règles d&apos;affichage sont
+                        reprises de l&apos;original, avec en plus l&apos;historique des exports mensuels, les nouveautés de chaque mois et les sites mobiles présents sur les
+                        supports.
+                    </p>
+                    <p>
                         Ce site est mis à disposition selon les termes de la{" "}
                         <A href="https://creativecommons.org/licenses/by-sa/4.0/">licence Creative Commons Attribution - Partage dans les Mêmes Conditions 4.0 International</A>, comme la
                         carte d&apos;origine.
