@@ -61,7 +61,9 @@ service, km cumulés, longueur moyenne et médiane, puis par exploitant et par
 bande). La page ne lit que ces résumés, jamais les instantanés. `npm run stats`
 calcule ceux qui manquent (mois importés avant cette page, ou réimportés).
 
-Profils altimétriques et recherche de lieu : Géoplateforme IGN (sans clé).
+Profils altimétriques et recherche de lieu : Géoplateforme IGN (sans clé) ; hors de la
+couverture du RGE ALTI (Nouvelle-Calédonie, Polynésie, Wallis-et-Futuna), relief
+Copernicus 90 m par l'API Open-Meteo.
 
 ### Sites mobiles
 
