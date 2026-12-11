@@ -14,7 +14,7 @@ const EXTENSION_KM = 20;
 
 /** Liaisons et supports de /api/liens, mis à jour par différence comme redraw() d'origine. */
 export function LinksLayer() {
-    const { map, links, popup, setPopup, baseLayer, view, pendingSupport, setPendingSupport, setDetail } = useUi();
+    const { map, links, popup, setPopup, baseLayer, view, pendingSupport, setPendingSupport, setDetail, measuring } = useUi();
     const { state, operators } = useFilters();
     const { hover, setHover } = useHover();
     const { findSupport } = useSearch();
@@ -25,6 +25,7 @@ export function LinksLayer() {
             openLink: (code, link, latlng) => setPopup({ kind: "link", code, link, latlng: [latlng.lat, latlng.lng] }),
             openSupport: (noSup, latlng) => setPopup({ kind: "support", noSup, latlng: [latlng.lat, latlng.lng] }),
             setHover,
+            measuring,
         };
     });
 
@@ -63,7 +64,9 @@ export function LinksLayer() {
                 m = L.circleMarker(s.coords, { pane: PANES.supports, color: "#000", weight: 1, opacity: 1, fillOpacity: 1 });
                 m.on("click", (e) => {
                     L.DomEvent.stop(e);
-                    actions.current.openSupport(no, m.getLatLng());
+                    // En mesure, le point se pose exactement sur le support.
+                    if (actions.current.measuring) map.fire("click", { latlng: m.getLatLng() });
+                    else actions.current.openSupport(no, m.getLatLng());
                 });
                 m.addTo(map);
                 marks.set(no, m);
@@ -92,6 +95,8 @@ export function LinksLayer() {
             const entry = { link };
             const layer = L.polyline(link.coords, { pane: PANES.links, renderer, color: operators.colorOf(link.ope) });
             layer.on("click", (e) => {
+                // En mesure, le clic passe à la carte.
+                if (actions.current.measuring) return;
                 L.DomEvent.stop(e);
                 actions.current.openLink(code, entry.link, e.latlng);
             });
