@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDownIcon, CrosshairIcon, ExternalLinkIcon, LinkIcon, NetworkIcon, XIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, CopyIcon, CrosshairIcon, LinkIcon, NetworkIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { supportParams } from "../../src/lib/mapQuery.js";
 import { monthLabel } from "../../src/lib/months.js";
@@ -17,6 +17,28 @@ import { useSearch } from "./useSearch.js";
 import { useFilters, useHover, useUi } from "./store.jsx";
 
 const HeaderLink = (props) => <IconButton external {...props} />;
+
+/** Logo d'un site externe, repris de l'interface d'origine. */
+const Logo = ({ name, width }) => <img src={`/logos/${name}.png`} alt="" width={width} height={24} className="h-5 w-auto" />;
+
+/** Coordonnées GPS en degrés décimaux (WGS 84), copiables d'un clic. */
+function Coordinates({ lat, lon }) {
+    const [copied, setCopied] = useState(false);
+    const text = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+    const copy = () =>
+        navigator.clipboard?.writeText(text).then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+        });
+    return (
+        <span className="inline-flex items-center gap-0.5 text-xs tabular-nums">
+            <span className="select-all">{text}</span>
+            <IconButton label={copied ? "Copié" : "Copier les coordonnées"} className="size-6" onClick={copy}>
+                {copied ? <CheckIcon /> : <CopyIcon />}
+            </IconButton>
+        </span>
+    );
+}
 
 function AntennaTable({ group, ants }) {
     const { hover, setHover } = useHover();
@@ -36,7 +58,7 @@ function AntennaTable({ group, ants }) {
                     Réseau connexe
                 </Button>
             </div>
-            <Table className="text-xs">
+            <Table className="text-xs [&_td]:px-1 [&_th]:px-1">
                 <TableHeader>
                     <TableRow>
                         <TableHead className="h-7">Système</TableHead>
@@ -141,19 +163,19 @@ export function SupportSheet() {
     const { data: s } = useJson(`/api/supports?${supportParams(query, detail)}`, { keep: true });
     const [lat, lon] = s?.coords ?? [0, 0];
     return (
-        <aside className="fixed inset-0 z-[900] flex w-full flex-col border-l bg-background md:static md:z-auto md:w-[26rem] md:shrink-0">
+        <aside className="fixed inset-0 z-[900] flex w-full flex-col border-l bg-background md:static md:z-auto md:w-[22rem] md:shrink-0">
             <div className="flex items-center gap-0.5 border-b px-2 py-1">
                 <HeaderLink href={`/?no_sup_init=${detail}`} label="Lien vers ce support">
                     <LinkIcon />
                 </HeaderLink>
-                <HeaderLink href={`https://www.cartoradio.fr/#/cartographie/stations/lonlat/${lon}/${lat}`} label="Voir sur Cartoradio">
-                    <span className="text-[10px] font-bold">ANFR</span>
+                <HeaderLink href={`https://www.cartoradio.fr/#/cartographie/stations/lonlat/${lon}/${lat}`} label="Voir sur Cartoradio" className="w-auto px-1">
+                    <Logo name="anfr" width={44} />
                 </HeaderLink>
                 <HeaderLink href={`https://www.openstreetmap.org/#map=18/${lat}/${lon}`} label="Voir sur OpenStreetMap">
-                    <span className="text-[10px] font-bold">OSM</span>
+                    <Logo name="osm" width={26} />
                 </HeaderLink>
                 <HeaderLink href={`https://www.google.com/maps/@${lat},${lon},17z`} label="Voir sur Google Maps">
-                    <ExternalLinkIcon />
+                    <Logo name="gmaps" width={23} />
                 </HeaderLink>
                 <span className="flex-1" />
                 <IconButton label="Centrer sur ce support" onClick={() => findSupport(detail)}>
@@ -175,6 +197,8 @@ export function SupportSheet() {
                             {s.adresse}
                             <br />
                             {s.c_post} {s.commune}
+                            <br />
+                            <Coordinates lat={lat} lon={lon} />
                         </p>
                         <SupportMobileSites sites={s.sites_mobiles} />
                     </div>
