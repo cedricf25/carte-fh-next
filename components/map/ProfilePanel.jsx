@@ -145,7 +145,7 @@ export function ProfilePanel() {
     if (!profile) return null;
     const verdict = a ? (VERDICTS[a.verdict] ?? VERDICTS.visible) : null;
     return (
-        <div className="absolute inset-x-2 bottom-14 z-[640] rounded-xl border bg-background/95 shadow-lg backdrop-blur md:inset-x-auto md:bottom-8 md:left-2.5 md:w-[min(42rem,calc(100%-80px))]">
+        <div className="absolute inset-x-2 bottom-26 z-[640] rounded-xl border bg-background/95 shadow-lg backdrop-blur md:inset-x-auto md:bottom-8 md:left-2.5 md:w-[min(42rem,calc(100%-80px))]">
             <div className="flex items-center gap-2 border-b py-1 pr-1 pl-3">
                 <button type="button" className="flex flex-1 items-center gap-1.5 text-left text-sm font-semibold" onClick={() => setCollapsedFor(open ? profile : null)}>
                     <ChevronDownIcon className={cn("size-4 text-muted-foreground transition-transform", !open && "rotate-180")} />

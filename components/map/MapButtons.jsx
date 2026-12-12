@@ -47,7 +47,7 @@ export function MapButtons() {
     const { map, baseLayer, setBaseLayer } = useUi();
     const [geoloc, setGeoloc] = useGeolocation(map);
     return (
-        <div className="absolute right-2.5 bottom-8 z-[600] flex flex-col gap-1.5">
+        <div className="absolute right-2.5 bottom-28 md:bottom-8 z-[600] flex flex-col gap-1.5">
             <DropdownMenu>
                 <Tooltip>
                     <TooltipTrigger asChild>

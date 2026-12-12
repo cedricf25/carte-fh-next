@@ -4,9 +4,10 @@ import { extendLine, distanceKm } from "../geo.js";
 import { linkDash, linkOpacity, linkWeight, supportRadius } from "../linkStyle.js";
 import { feedUrl, linksParams, shareQuery, statusCode, supportParams } from "../mapQuery.js";
 import { stepMonth } from "../months.js";
+import { ZONES } from "../operatorData.js";
 import { buildOperators, initialSelection, selectedOperators, zoneOperators } from "../operators.js";
 import { readShareParams } from "../shareParams.js";
-import { zoneAt } from "../zones.js";
+import { operatorsByZone, zoneAt } from "../zones.js";
 
 const ops = buildOperators({ 999: "Nouvel exploitant" });
 
@@ -114,6 +115,25 @@ test("mois voisins", () => {
     assert.equal(stepMonth(months, "202510", 1), "202510");
     assert.equal(stepMonth(months, "202510", -12), "202410");
     assert.equal(stepMonth(months, "209901", -1), "202501");
+});
+
+test("outre-mer : exploitants actuels en tête, Digicel gardé pour les mois anciens", () => {
+    const list = zoneOperators(ops, "fr_971", { fr_971: [306, 147, 203] });
+    assert.equal(list.main[0], "306");
+    assert.ok(list.main.includes("162"));
+    assert.deepEqual(list.other, ["203"]);
+    // Tout groupe de tête doit exister : le panneau en lit la couleur et le libellé.
+    for (const zone of Object.keys(ZONES)) {
+        for (const id of zoneOperators(ops, zone).main) assert.ok(ops.get(id), `${zone} : ${id}`);
+    }
+});
+
+test("Wallis-et-Futuna : les deux îles sont dans la zone", () => {
+    const snapshot = {
+        supports: { 1: { lat: -13.2844, lon: -176.1742 }, 2: { lat: -14.2906, lon: -178.1511 } },
+        antennas: [{ adm: 228, sup: 1 }, { adm: 21, sup: 2 }],
+    };
+    assert.deepEqual(operatorsByZone(snapshot).fr_986, [21, 228]);
 });
 
 test("zone visible et prolongation d'une visée", () => {

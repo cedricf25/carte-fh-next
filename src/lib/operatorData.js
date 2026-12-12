@@ -116,7 +116,7 @@ export const EXPLOITANT_NAMES = {
     221: "STOI",
     223: "ITAS TIM",
     225: "R'LAN",
-    227: "TIKIPHONE",
+    227: "Onati",
     228: "BPT",
     229: "Guadeloupe Téléphone Mobile",
     230: "Martinique Téléphone Mobile",
@@ -169,7 +169,9 @@ export const EXPLOITANT_NAMES = {
     280: "TWS International",
     281: "Gers Haut Débit",
     282: "Memonet",
+    285: "Zeop",
     286: "M.I TELECOM",
+    306: "Madiacom",
 };
 
 // Couleur d'un exploitant principal, par ADM_ID.
@@ -181,12 +183,19 @@ export const MAIN_COLORS = {
     137: "#ED0000",
     147: "#E11C78",
     148: "#FF8400",
+    153: "#6A6A6A",
+    157: "#E11C78",
     158: "#6A6A6A",
     162: "#ED3529",
     193: "#ED0000",
+    221: "#0067ED",
+    227: "#FF8400",
     240: "#6A6A6A",
+    246: "#0067ED",
     267: "#ED3529",
     278: "#E11C78",
+    285: "#0067ED",
+    306: "#0067ED",
 };
 
 // Couleur de remplissage d'un support selon son propriétaire (blanc sinon).
@@ -298,29 +307,32 @@ export const GROUPS = [
 ];
 
 // Zones du sélecteur et exploitants affichés en tête de liste ; les autres
-// viennent des données (exploitants présents dans la zone).
+// viennent des données (exploitants présents dans la zone). Outre-mer : par nombre de
+// liaisons, puis ceux qui n'en ont plus (Digicel aux Antilles, Outremer Telecom dans
+// l'océan Indien). Les retirer les masquerait aussi sur les mois anciens, « Autres » ne
+// listant que les exploitants du dernier mois.
 export const ZONES = {
     fr_metro: {
         name: "France métropolitaine",
         main: ["6", "158_240", "21_23", "137", "39"],
     },
-    fr_971: { name: "Guadeloupe (971)", main: ["162", "21_23", "147", "39"] },
-    fr_972: { name: "Martinique (972)", main: ["162", "21_23", "147", "39"] },
-    fr_973: { name: "Guyane (973)", main: ["162", "21_23", "147", "39"] },
+    fr_971: { name: "Guadeloupe (971)", main: ["306", "147", "21_23", "39", "162"] },
+    fr_972: { name: "Martinique (972)", main: ["306", "147", "21_23", "39", "162"] },
+    fr_973: { name: "Guyane (973)", main: ["306", "147", "21_23", "39", "162"] },
     fr_974: {
         name: "La Réunion (974)",
-        main: ["21_23", "147", "193", "39", "278"],
+        main: ["278", "193", "21_23", "39", "285", "147"],
     },
     fr_975: {
         name: "Saint-Pierre-et-Miquelon (975)",
         main: ["21_23", "148", "39"],
     },
-    fr_976: { name: "Mayotte (976)", main: ["21_23", "147", "193", "39", "278"] },
+    fr_976: { name: "Mayotte (976)", main: ["278", "193", "221", "21_23", "39", "147"] },
     fr_9778: {
         name: "Saint-Barthélemy (977)/Saint-Martin (978)",
-        main: ["162", "21_23", "39"],
+        main: ["157", "306", "153", "21_23", "39", "162"],
     },
     fr_986: { name: "Wallis-et-Futuna (986)", main: ["228"] },
-    fr_987: { name: "Polynésie française (987)", main: ["167", "267", "246"] },
+    fr_987: { name: "Polynésie française (987)", main: ["267", "227", "246", "167"] },
     fr_988: { name: "Nouvelle-Calédonie (988)", main: ["166"] },
 };

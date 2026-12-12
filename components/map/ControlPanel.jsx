@@ -109,6 +109,10 @@ function SetFilter({ title, stateKey, entries, all, none }) {
     );
 }
 
+const METRO = "fr_metro";
+const OVERSEAS = Object.entries(ZONES).filter(([id]) => id !== METRO);
+
+/** Choix du territoire, toujours visible : replié dans le panneau, l'outre-mer passait inaperçu. */
 function ZoneSelect() {
     const { state, dispatch, operators, page } = useFilters();
     const { map } = useUi();
@@ -116,19 +120,30 @@ function ZoneSelect() {
         dispatch({ type: "zone", zone, list: zoneOperators(operators, zone, page.zoneOps) });
         map?.fitBounds(ZONE_BOUNDS[zone]);
     };
+    const metro = state.zone === METRO;
     return (
-        <Select value={state.zone} onValueChange={choose}>
-            <SelectTrigger className="h-8 w-full" aria-label="Zone">
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="z-[1000]">
-                {Object.entries(ZONES).map(([id, z]) => (
-                    <SelectItem key={id} value={id}>
-                        {z.name}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+        <div role="group" aria-label="Territoire" className="flex gap-1.5">
+            <Button variant={metro ? "default" : "outline"} size="sm" aria-pressed={metro} onClick={() => choose(METRO)}>
+                Métropole
+            </Button>
+            {/* Valeur vide en métropole : la liste affiche alors « Outre-mer ». */}
+            <Select value={metro ? "" : state.zone} onValueChange={choose}>
+                <SelectTrigger
+                    size="sm"
+                    aria-label="Outre-mer"
+                    className={cn("min-w-0 flex-1 data-[placeholder]:text-foreground", !metro && "border-primary bg-primary text-primary-foreground [&_svg]:!text-primary-foreground")}
+                >
+                    <SelectValue placeholder="Outre-mer" />
+                </SelectTrigger>
+                <SelectContent position="popper" className="z-[1000]">
+                    {OVERSEAS.map(([id, z]) => (
+                        <SelectItem key={id} value={id}>
+                            {z.name}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
     );
 }
 
@@ -404,9 +419,11 @@ export function ControlPanel() {
                     <ChevronDownIcon className={cn("transition-transform", panelOpen ? "md:rotate-180" : "rotate-180 md:rotate-0")} />
                 </IconButton>
             </div>
+            <div className={cn("px-3 py-2", panelOpen && "border-b")}>
+                <ZoneSelect />
+            </div>
             {panelOpen && (
                 <div className="space-y-3 overflow-y-auto p-3 text-sm">
-                    <ZoneSelect />
                     <DateNav />
                     <Separator />
                     <ChangesSection />

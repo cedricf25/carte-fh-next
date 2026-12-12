@@ -80,7 +80,7 @@ export function NetworkSummary() {
     const d = network.data;
     const names = d ? [...new Set(d.ops.map((o) => operators.name(o)))] : [];
     return (
-        <div className="absolute bottom-14 left-1/2 z-[650] w-max max-w-[calc(100%-24px)] -translate-x-1/2 md:bottom-10">
+        <div className="absolute bottom-26 left-1/2 z-[650] w-max max-w-[calc(100%-24px)] -translate-x-1/2 md:bottom-10">
             <div className="flex items-center gap-3 rounded-xl border bg-background/95 px-4 py-2 text-sm shadow-lg backdrop-blur">
                 <div>
                     <div>
