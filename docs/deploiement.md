@@ -105,7 +105,7 @@ un export par mois, en général dans la première semaine.
 Ligne de crontab (`crontab -e`), journal dans `~/carte-fh-import.log` :
 
 ```cron
-30 6 * * * cd /home/rncmobile && docker compose exec -T carte_fh_app node /opt/import/scripts/import-anfr.mjs --latest >> /home/rncmobile/carte-fh-import.log 2>&1
+0 18 * * * cd /home/rncmobile && docker compose exec -T carte_fh_app node /opt/import/scripts/import-anfr.mjs --latest >> /home/rncmobile/carte-fh-import.log 2>&1
 ```
 
 ### À la main
